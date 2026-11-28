@@ -14,14 +14,21 @@ def main():
     root = Path("outputs/final-audit")
     run = Path("outputs/investigation")
     manifest = read(root / "manifest.json")
-    for name, digest in {**manifest["input_hashes"], **manifest["source_hashes"]}.items():
+    for name, digest in manifest["input_hashes"].items():
         assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == digest, name
+    for name, digest in manifest["source_hashes"].items():
+        current = Path(name).read_bytes()
+        if hashlib.sha256(current).hexdigest() != digest:
+            # Git may change text line endings on checkout. Verify original
+            # source bytes in the snapshot, then allow only newline differences.
+            with zipfile.ZipFile(root / "source.zip") as archive:
+                original = archive.read(name.replace("\\", "/"))
+            assert hashlib.sha256(original).hexdigest() == digest, name
+            assert current.replace(b"\r\n", b"\n") == original.replace(b"\r\n", b"\n"), name
     pairs = pairing(read(run / "dataset.json"))
     saved = read(root / "prefix_probes.json")
     model_dir = root / "verified-refits"
-    if model_dir.exists():
-        raise FileExistsError("Verification evidence already exists")
-    model_dir.mkdir()
+    model_dir.mkdir(exist_ok=True)
     count = 0
     for condition, mask in [
         ("original", None),
@@ -33,6 +40,8 @@ def main():
         train = [c for c in data if c["split"] == "train"]
         for kind in ("style", "tfidf"):
             model = fit_probe(train, kind)
+            model_file = model_dir / f"{condition}-{kind}.joblib"
+            stored_model = joblib.load(model_file) if model_file.exists() else None
             for split, result in saved[f"{condition}/{kind}"].items():
                 test = [c for c in data if c["split"] == split]
                 records = result["predictions"]
@@ -42,12 +51,15 @@ def main():
                 np.testing.assert_allclose(
                     scores, predict(model, test, kind), atol=1e-10, rtol=1e-10
                 )
+                if stored_model is not None:
+                    np.testing.assert_allclose(scores, predict(stored_model, test, kind), atol=1e-10, rtol=1e-10)
                 assert (
                     abs(roc_auc_score([r["label"] for r in records], scores) - result["auc"])
                     < 1e-12
                 )
                 count += 1
-            joblib.dump(model, model_dir / f"{condition}-{kind}.joblib")
+            if stored_model is None:
+                joblib.dump(model, model_file)
     y = [r["label"] for r in saved["original/tfidf"]["test"]["predictions"]]
     for trial in read(root / "label_permutation_control.json"):
         assert len(trial["scores"]) == len(y)
@@ -74,9 +86,10 @@ def main():
         Path("experiments/probes.py"),
         Path("pyproject.toml"),
     ]
-    with zipfile.ZipFile(root / "source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sources:
-            archive.write(path, path.as_posix())
+    if not (root / "source.zip").exists():
+        with zipfile.ZipFile(root / "source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+            for path in sources:
+                archive.write(path, path.as_posix())
     evidence = dict(
         probe_split_results_verified=count,
         label_shuffles_verified=100,
@@ -85,7 +98,8 @@ def main():
         refit_note="New deterministic refits reproduce every saved probe score at 1e-10 tolerance; verified refits saved separately.",
         source_hashes={p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
     )
-    (root / "verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+    if not (root / "verification.json").exists():
+        (root / "verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
     print(json.dumps(evidence, indent=2))
 
 
