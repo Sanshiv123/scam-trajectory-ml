@@ -13,13 +13,47 @@ comes from saved artifacts in the repository (`outputs/investigation/`,
 
 ## 1. The question
 
+Social-engineering attacks (BEC, vishing) build trust over several turns before
+the harmful ask. By the time a single message looks suspicious on its own, the
+ask may already have landed. Catching the escalation before that turn, not
+just classifying the finished conversation afterward, is the useful version
+of this problem.
+
 Can an ordered sequence of per-turn emotion features detect a harmful request
 earlier than a single-message detector, at a comparable false-alarm rate? We
 also tested whether any advantage transfers to an unseen escalation pattern, an
 unseen phrasing style, a longer delayed-ask conversation, and real (non-synthetic)
 legitimate text.
 
-## 2. Project arc
+
+## 2. Related work
+
+Most deployed phishing/BEC detection scores a single message or sender, not a
+conversation. CAPE (Brabec et al., 2023, https://arxiv.org/abs/2308.10776), a
+BEC detector that has run in production at Cisco for over two years, combines
+email text, images, metadata and communication context into one score per
+message. Dorr et al. (2020, https://arxiv.org/abs/2002.10931) detect the
+harmful "ask" itself using linguistic and structural cues, without training
+data, but score individual email clauses rather than a conversation in
+progress. Lumen (Shi et al., 2021, https://arxiv.org/abs/2107.10655) is
+closer to our feature design -- it exposes six influence cues in text,
+including emotion and framing -- but it also classifies a block of text
+rather than a sequence of turns.
+
+The closest prior work is Vishing-Tactics-Bench (Lee et al., 2026,
+https://arxiv.org/abs/2609.07151), which defines "Exploitation Trajectory
+Forecasting": predicting at each turn of a vishing call whether it will reach
+information-gathering or financial-exploitation stages, over 35,340 labeled
+scammer utterances across 5,645 calls. It is the one benchmark we found built
+around scoring escalation turn by turn rather than classifying a finished
+conversation. From its description, it does not pair each scam with a
+legitimate twin that shares everything except the harmful content, and it
+does not report a shortcut audit (whether length, writing style, or raw text
+alone solves the benchmark) -- which is exactly what this project adds: a
+matched-twin design built to isolate the earliness signal from those
+confounds, tested against its own shortcuts before trusting the result.
+
+## 3. Project arc
 
 | Stage | Date | What happened |
 |---|---|---|
@@ -27,9 +61,9 @@ legitimate text.
 | Instructor feedback on MVP | — | Called the prototype, baselines and earliness metric a good start, but flagged three concrete issues: (1) validation FPR could exceed its own target; (2) pre-ask training labels deserved investigation; (3) the "generator" holdout changes template style, not a real LLM. |
 | Investigation & iteration checkpoint (rebuilt) | Nov 11 | Full rebuild addressing all three points: conservative tie-aware calibration with reported actual FPR, a soft pre-ask-label experiment, explicit "style not LLM" labeling throughout. Added real-data mixing, a delayed-ask stress test, 9 feature/causal ablations, shortcut probes, and text-model references (TF-IDF, frozen DistilBERT), all averaged over 3 training seeds. |
 | Instructor feedback on checkpoint | Nov 16 | Confirmed the delayed-ask "improvement" is a calibration failure (false alarms rise even more than recall does), confirmed early recall is still 0% after the label experiment, and asked for a specific audit: compare missed scams against their legitimate twins before the request and check whether any difference goes beyond template wording. |
-| This final report | Nov 17 | Directly answers that audit request (Section 5) and draws the project's final conclusions. |
+| This final report | Nov 17 | Directly answers that audit request (Section 6) and draws the project's final conclusions. |
 
-## 3. What we tried
+## 4. What we tried
 
 - **Four core scorers** on per-turn emotion features (7-dim distribution, 7-dim
   turn-to-turn change, 1-dim speaker flag): position-only, isolated-message
@@ -57,7 +91,7 @@ legitimate text.
   headline model missed, against its matched twin, to see whether real content
   differences exist before the ask turn (Section 5).
 
-## 4. What we found
+## 5. What we found
 
 **Standard test** (in-distribution, target 5% FPR, mean over 3 seeds):
 
@@ -105,7 +139,7 @@ and position-only (0.0%), but the frozen-DistilBERT prefix reference reached
 36-37.5% — a scorer that looks perfect on synthetic text can still misfire
 badly on real text.
 
-## 5. New analysis: auditing the missed scams (answering the Nov 16 feedback)
+## 6. New analysis: auditing the missed scams (answering the Nov 16 feedback)
 
 The checkpoint feedback asked specifically: for scams the model missed,
 compare them against their legitimate twins *before* the request, and check
@@ -139,7 +173,7 @@ also the first next step `PROJECT_STATUS.md` already recommends (audit
 matched scam/legitimate errors using the worksheet and error inventory), done
 here as a script instead of left as an unfilled worksheet.
 
-## 6. What worked / what didn't
+## 7. What worked / what didn't
 
 **Worked:**
 
@@ -170,7 +204,7 @@ here as a script instead of left as an unfilled worksheet.
   raw text) solve it almost perfectly — so a model that scored well on it
   would not have proven much either.
 
-## 7. What we learned
+## 8. What we learned
 
 - A 0% early-recall result is not proof there is no signal. Our audit found
   real content differences before the ask in 100% of missed cases — the
@@ -186,7 +220,7 @@ here as a script instead of left as an unfilled worksheet.
   higher number, and every claim in this repo traces to a saved artifact
   (`PROJECT_STATUS.md`, `FINDINGS.md`, the run manifests).
 
-## 8. Limitations
+## 9. Limitations
 
 This remains a controlled template benchmark: four fixed BEC/vishing patterns,
 four text-substitution "styles" standing in for different LLMs (not actual
@@ -199,12 +233,29 @@ threading were not independently re-verified. Paired-bootstrap and multi-seed
 uncertainty intervals do not capture calibration or training-distribution
 uncertainty beyond what was explicitly measured.
 
-## 9. Reproducing this report
+## 10. Future directions
+
+- Build a feature that reads authority/urgency language directly (a keyword
+  rule or a small fine-tuned classifier on the phrase itself), instead of
+  routing through a general-purpose emotion classifier, and re-run the same
+  early-recall test on it.
+- Run the human realism audit (the 150-example worksheet, prepared but
+  unfilled) before trusting this benchmark further -- the shortcut probes show
+  it can already be solved without reading escalation at all.
+- Replace the four text-substitution "styles" with actual multi-model LLM
+  generation, and repeat the shortcut-probe check on that data.
+- Calibrate the delayed-ask split on its own length-matched validation set
+  instead of reusing the standard-test threshold, to separate a real
+  robustness gain from a timing artifact.
+- Build an independent real-scam test set. The current real-data check only
+  validates the false-positive side (legitimate text), not true scams.
+
+## 11. Reproducing this report
 
 ```bash
 pip install -e .
 scam-trajectory --config configs/investigation.json --run-name <name>
-python eval/preask_divergence_audit.py   # Section 5, new in this report
+python eval/preask_divergence_audit.py   # Section 6, new in this report
 python build_report.py --run outputs/investigation
 ```
 

@@ -8,10 +8,10 @@ version = "0.2.0"
 description = "Controlled experiments in conversational social-engineering early detection"
 requires-python = ">=3.10"
 dependencies = [
-  "numpy>=1.24",
+  "numpy==2.5.4",  # pinned to match outputs/*/requirements-lock.txt (proven working with the pinned torch below)
   "scikit-learn==1.9.1",  # pinned to match outputs/*/requirements-lock.txt (saved pickled models)
   "matplotlib>=3.7",
-  "torch>=2.0",
+  "torch==2.15.0",  # pinned to match outputs/*/requirements-lock.txt -- unpinned torch>=2.0 can resolve a build that is ABI-incompatible with numpy 2.x ("Numpy is not available")
   "transformers==4.57.1",
 ]
 
