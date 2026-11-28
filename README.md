@@ -10,11 +10,16 @@ Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current scientific assessmen
 and [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. The model's weak results
 are preserved as evidence; restructuring the code does not improve those metrics.
 
-This branch (`sanchu/final-submission`) is the final project submission. It adds
-a new audit answering the Nov 16 checkpoint feedback (`eval/preask_divergence_audit.py`,
-output in `outputs/investigation/preask_divergence_audit.json`) and the final report
-(`FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf`), on top of the investigation
-checkpoint rebuilt below. Start with `FINAL_REPORT.md` for the project's conclusions.
+The November 28 final investigation follows the instructor's Nov 16 feedback.
+Start with `FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf`. The final audit in
+`outputs/final-audit/` compares actual paired pre-ask text across all three GRU
+seeds, tests authority/urgency removal and identical openings, and runs 100
+training-label shuffles. It does not infer semantic meaning from string inequality.
+Independent human intent/realism validation remains uncompleted and is not claimed.
+
+The earlier `outputs/investigation/preask_divergence_audit.json` is retained as a
+historical lexical-difference artifact. Its `content_difference` field name was
+overstated; use the corrected interpretation and new final-audit evidence instead.
 
 ## Setup and commands
 
@@ -69,8 +74,11 @@ install with `pip install -e ".[report]"` if not using the bundled artifact runt
 - `FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf`: the final submission report —
   full project arc, results, and the new pre-ask divergence audit.
 - `eval/preask_divergence_audit.py` / `outputs/investigation/preask_divergence_audit.json`:
-  per-conversation audit of every missed scam against its matched legitimate twin,
-  answering the Nov 16 feedback's specific audit request.
+  original lexical comparison, not a semantic audit. The corrected script writes
+  separately under `outputs/final-audit-lexical/` and preserves the old file.
+- `outputs/final-audit/`: current paired examples, offline probe predictions,
+  label-shuffle controls, descriptive uncertainty, source snapshot, input hashes
+  and independently verified deterministic refits.
 
 The completed results in `outputs/corrected-mvp/` and `outputs/investigation/`
 remain immutable through the code refactor. Their source snapshots describe the
@@ -88,6 +96,34 @@ python build_report.py --run outputs/investigation
 
 Output: `output/pdf/Investigation_Iteration_Checkpoint_Rebuilt.pdf`.
 The full machine-generated tables remain in `outputs/investigation/REPORT.md`.
+
+## Final report and audit reproduction
+
+From the repository root, using the ML environment:
+
+```powershell
+python -m eval.final_audit --out outputs/NEW-AUDIT
+python -m eval.audit_uncertainty --audit outputs/NEW-AUDIT
+python -m eval.verify_outputs outputs/corrected-mvp outputs/investigation
+```
+
+The new probes fit on training pairs only. Their pre-ask cutoff is selected using
+the known ask annotation, so they are offline diagnostics, not operational early
+recall. Masking authority removes wording and meaning together; it localizes class
+information but cannot disentangle semantics from template artifacts. The label
+shuffles and pair bootstrap are descriptive controls, not real-world guarantees.
+
+Generate the final PDF and matching Markdown source (with optional reporting
+dependencies installed, or using the bundled artifact runtime):
+
+```powershell
+python -m reporting.final_report
+```
+
+`build_report.py` still builds the older checkpoint; it does not build the final
+report. The final generator reads saved evidence, writes PDF/Markdown together,
+and records a provenance file. The recorded demo remains a separate, outstanding
+submission deliverable.
 
 ## Corrections to the original MVP
 

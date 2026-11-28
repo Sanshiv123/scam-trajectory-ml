@@ -1,0 +1,12 @@
+{
+  "inputs": {
+    "C:\\Users\\rahul\\OneDrive\\Desktop\\scam-trajectory-ml\\reporting\\final_report.py": "db95f294c2bd19de4a44585cfe5e7814ce153c3f8000c47fb4be71609c47d4d4",
+    "outputs\\final-audit\\manifest.json": "5cc1c8894b2e000bed87e182ad2dcf6fc2ed21980ec09929558845d0de853544",
+    "outputs\\final-audit\\prefix_probes.json": "99e00b13e0e1c053ce109e56b93251594354412ac1520f24d8827644a26e0829",
+    "outputs\\final-audit\\paired_uncertainty.json": "8267ad425503963ffe434c8e99a45f85fab6f7ce79348f57557fdc748a9508e6",
+    "outputs\\final-audit\\paired_examples.json": "1fefd48f9d602792cfa36d027426a32c749854fa1b9086d4abc68586df006bc3",
+    "outputs\\final-audit\\label_permutation_control.json": "48c67ec5a2520aed5e8d9ff0e9166b302a46dcb1ccc0e77b65412c53ede216c4"
+  },
+  "pdf_sha256": "345908a57ee14c7633420410fa413e476a7a6e479403b067b118f4dbe33bf862",
+  "markdown_sha256": "012be443a2772b98aad4b7b7e52fbe151257a4ad1c71f571446e7de1234a058a"
+}

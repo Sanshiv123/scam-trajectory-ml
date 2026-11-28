@@ -1,0 +1,68 @@
+{
+  "0": {
+    "test": {
+      "n_scams": 60,
+      "early": 0
+    },
+    "test_heldout_both": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_heldout_pattern": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_heldout_style": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_slow": {
+      "n_scams": 60,
+      "early": 23
+    }
+  },
+  "1": {
+    "test": {
+      "n_scams": 60,
+      "early": 0
+    },
+    "test_heldout_both": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_heldout_pattern": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_heldout_style": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_slow": {
+      "n_scams": 60,
+      "early": 43
+    }
+  },
+  "2": {
+    "test": {
+      "n_scams": 60,
+      "early": 0
+    },
+    "test_heldout_both": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_heldout_pattern": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_heldout_style": {
+      "n_scams": 24,
+      "early": 0
+    },
+    "test_slow": {
+      "n_scams": 60,
+      "early": 27
+    }
+  }
+}

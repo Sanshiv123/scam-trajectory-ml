@@ -1,5 +1,14 @@
 # Current project assessment
 
+November 28 update: the final report now adds controlled pre-ask diagnostics
+and paired text examples. Removing authority turns drops standard-prefix TF-IDF
+AUC from 1.000 to 0.554; removing urgency leaves it at 1.000. This localizes the
+benchmark's class information to the authority/verification template contrast,
+without proving generalizable semantic warning signs. These are offline,
+annotation-cutoff probes, not improvements to the operational GRU. The earlier
+claim that all lexical differences prove meaningful manipulation is withdrawn.
+See `outputs/final-audit/` and the final report for bounded conclusions.
+
 The current detector does not demonstrate useful early detection on the revised
 benchmark. The investigation is still viable, but the dataset's realism and
 surface shortcuts limit the strength of both positive and negative conclusions.

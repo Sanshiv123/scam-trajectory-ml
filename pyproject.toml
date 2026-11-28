@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "scam-trajectory-ml"
 version = "0.2.0"
 description = "Controlled experiments in conversational social-engineering early detection"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
   "numpy>=1.24",
   "scikit-learn==1.9.1",  # pinned to match outputs/*/requirements-lock.txt (saved pickled models)
@@ -23,6 +23,7 @@ dev = ["black==24.10.0"]
 scam-trajectory = "experiments.cli:main"
 scam-trajectory-verify = "eval.verify_outputs:main"
 scam-trajectory-report = "reporting.checkpoint:main"
+scam-trajectory-final-report = "reporting.final_report:main"
 
 [tool.setuptools.packages.find]
 include = ["data", "features", "models", "eval", "experiments", "reporting"]

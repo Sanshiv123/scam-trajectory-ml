@@ -1,212 +1,159 @@
-# Emotional Trajectory Detection of Social Engineering — Final Project Report
+# Emotional Trajectory Detection of Social Engineering
 
-**Team 6:** Sanchusri Kavitha Babu, Rahul Ajith Kumar, Sisvanthkumar Sathivadivel
-**Code:** https://github.com/Sanshiv123/scam-trajectory-ml/tree/sanchu/final-submission
+## Final project report | November 28, 2026
 
-This report covers the project from the original MVP through this final
-submission: the MVP, feedback on it, the rebuilt checkpoint, feedback on that,
-and the new analysis this submission adds in response. Every number below
-comes from saved artifacts in the repository (`outputs/investigation/`,
-`outputs/corrected-mvp/`), not a re-typed or historical figure.
+Team 6: Rahul Ajith Kumar, Sanchusri Kavitha Babu, Sisvanthkumar Sathivadivel
 
----
+Code and evidence: https://github.com/Sanshiv123/scam-trajectory-ml/tree/main
 
-## 1. The question
+## 1. Question, scope and conclusion
 
-Can an ordered sequence of per-turn emotion features detect a harmful request
-earlier than a single-message detector, at a comparable false-alarm rate? We
-also tested whether any advantage transfers to an unseen escalation pattern, an
-unseen phrasing style, a longer delayed-ask conversation, and real (non-synthetic)
-legitimate text.
+Can a model of turn-by-turn emotion provide earlier warning of a harmful request than isolated-message or aggregate scorers, at a comparable false-alarm cost? We investigated this on controlled business-email-compromise and vishing-style templates, then tested timing and domain shifts.
 
-## 2. Project arc
+The revised emotion GRU achieves standard-test AUC 0.557 and early recall 0.0% at a target 5% operating point; observed test FPR is 8.9%. This setup does not demonstrate useful early warning. The final audit finds exploitable pre-ask information, largely localized to a deliberately class-specific authority/verification template contrast. It cannot establish that this information generalizes beyond template wording.
 
-| Stage | Date | What happened |
-|---|---|---|
-| MVP + evaluation pipeline | Oct 28 | First working pipeline: 4 scorers (position, message-level, running-aggregate, trajectory GRU), synthetic matched-twin data, AT@FPR earliness metric. |
-| Instructor feedback on MVP | — | Called the prototype, baselines and earliness metric a good start, but flagged three concrete issues: (1) validation FPR could exceed its own target; (2) pre-ask training labels deserved investigation; (3) the "generator" holdout changes template style, not a real LLM. |
-| Investigation & iteration checkpoint (rebuilt) | Nov 11 | Full rebuild addressing all three points: conservative tie-aware calibration with reported actual FPR, a soft pre-ask-label experiment, explicit "style not LLM" labeling throughout. Added real-data mixing, a delayed-ask stress test, 9 feature/causal ablations, shortcut probes, and text-model references (TF-IDF, frozen DistilBERT), all averaged over 3 training seeds. |
-| Instructor feedback on checkpoint | Nov 16 | Confirmed the delayed-ask "improvement" is a calibration failure (false alarms rise even more than recall does), confirmed early recall is still 0% after the label experiment, and asked for a specific audit: compare missed scams against their legitimate twins before the request and check whether any difference goes beyond template wording. |
-| This final report | Nov 17 | Directly answers that audit request (Section 5) and draws the project's final conclusions. |
+## 2. From the MVP to the investigation
 
-## 3. What we tried
+The original MVP implemented position, message, running-aggregate and GRU scorers. MVP feedback exposed validation-threshold errors, a need to investigate pre-ask labels, and overstatement of a template-style holdout as an LLM holdout. We corrected threshold ties and off-by-one behavior, removed final-length leakage, grouped the opening probe correctly, and reran the original data separately.
 
-- **Four core scorers** on per-turn emotion features (7-dim distribution, 7-dim
-  turn-to-turn change, 1-dim speaker flag): position-only, isolated-message
-  logistic regression, a running mean/max aggregate, and a 1-layer 64-unit GRU.
-- **Real-data mixing**: 410 real Enron/ESConv/AnnoMI conversations mixed into
-  training, 73 held out for validation, 200 separate Enron threads held out
-  purely for an independent false-positive check never used in training or
-  calibration.
-- **Nine ablations**: GRU and logistic variants with/without delta features,
-  with/without the speaker flag, emotion-distribution-only.
-- **A causal shuffled-prefix control**: shuffle only the turns already seen,
-  keep the current turn fixed, recompute deltas — isolates whether the model
-  uses turn *order* or just turn *content*.
-- **A soft pre-ask label experiment**: give urgency/authority turns in
-  *training* patterns a softer positive label, to see whether that teaches the
-  model to generalize escalation itself rather than memorizing the trained
-  pattern. Held-out pattern labels were never touched.
-- **A delayed-ask stress test**: the same scam patterns, stretched to 20-32
-  turns with the ask pushed to 70-95% of the way through, twins matched on the
-  same length/speaker schedule/position.
-- **Shortcut probes**: can conversation length alone, or surface writing style
-  alone, or raw text (TF-IDF / frozen DistilBERT embeddings) separate scam from
-  legitimate without reading escalation at all?
-- **This report's new addition**: a direct per-turn audit of every scam the
-  headline model missed, against its matched twin, to see whether real content
-  differences exist before the ask turn (Section 5).
+The revised benchmark has 744 synthetic conversations: 240 training, 120 calibration validation, 120 standard test, three 48-conversation held-out tests, and 120 delayed-ask examples. Matched twins share their opening, speaker schedule, length and scenario variables. Delayed variants reuse standard-test scenarios only. Another 410 real presumed-legitimate conversations enter mixed training, 73 are diagnostic validation, and 200 Enron conversations are independent FPR checks.
 
-## 4. What we found
+Neural fits use seeds 0, 1 and 2, 30 fixed epochs and a one-layer 64-unit GRU. Frozen emotion distributions (7), deltas (7), and speaker flag (1) are contrasted with isolated-message, aggregate, TF-IDF and frozen DistilBERT references. Deterministic linear models run once. Thresholds use synthetic legitimate validation twins only; neither held-out labels nor real-Enron test outcomes enter fitting or calibration.
 
-**Standard test** (in-distribution, target 5% FPR, mean over 3 seeds):
+## 3. Core results: target 5% FPR
 
-| Scorer | AUC | Early recall @5% | Observed FPR @5% |
-|---|---:|---:|---:|
-| Position-only | 0.500 | 0.0% | 0.0% |
-| Isolated-message | 0.448 | 0.0% | 0.0% |
-| Running aggregate | 0.484 | 1.7% | 3.3% |
-| Trajectory GRU | 0.557 | 0.0% | 8.9% |
+| Scorer | Standard AUC | Early recall | Actual test FPR |
+| --- | --- | --- | --- |
+| Position | 0.500 | 0.0% | 0.0% |
+| Message | 0.448 | 0.0% | 0.0% |
+| Aggregate | 0.484 | 1.7% | 3.3% |
+| GRU | 0.557 | 0.0% | 8.9% |
 
-**GRU generalization:**
+AUC measures whole-conversation ranking, not early alerts. A correct empirical validation threshold does not guarantee test FPR. Full 1%/5%/10% operating-point results, actual FPRs and Wilson intervals remain in the saved metrics.
 
-| Split | AUC | Early recall @5% | Observed FPR @5% |
-|---|---:|---:|---:|
-| Held-out pattern | 0.513 | 0.0% | 9.7% |
-| Held-out style | 0.527 | 0.0% | 2.8% |
-| Held-out both | 0.503 | 0.0% | 2.8% |
-| Delayed-ask ("slow") | 0.595 | 51.7% | 82.2% |
+## 4. What failed and what the controls taught us
 
-The GRU is the only scorer consistently above chance on classification
-(AUC 0.50-0.60 across every split), but it produces **0% early recall on the
-standard test and every held-out split** — it cannot tell a scam from its
-twin *before* the ask turn at a usable false-alarm rate, even though it can
-tell them apart by the end of the conversation.
+| GRU evaluation split | AUC | Early recall | Actual FPR |
+| --- | --- | --- | --- |
+| Unseen pattern | 0.513 | 0.0% | 9.7% |
+| Unseen style | 0.527 | 0.0% | 2.8% |
+| Both held out | 0.503 | 0.0% | 2.8% |
+| Delayed ask | 0.595 | 51.7% | 82.2% |
 
-The delayed-ask result looked promising at first glance (51.7% early recall)
-but the same threshold produces an 82.2% false-positive rate on that split's
-*legitimate* twins — worse than flipping a coin. This is a calibration/timing
-transfer failure: a threshold tuned on short conversations does not transfer
-to long ones, not a genuine robustness gain.
+The delayed-ask early-recall increase is accompanied by an even larger legitimate-twin false-alarm rate. We therefore treat it as failure to transfer calibration/timing, not successful robustness. These conversations add neutral setup and delay the ask; they are not validated subtle or adaptive evasion.
 
-The soft pre-ask label experiment did not rescue early recall (still 0.0% on
-standard test). The shuffled-prefix causal control scores close to the real
-model (AUC 0.527 vs 0.557), meaning the GRU is not obviously exploiting
-turn *order* beyond what single-turn content already gives it.
+| Training / control | Standard AUC | Early recall |
+| --- | --- | --- |
+| Full GRU | 0.557 | 0.0% |
+| No delta | 0.523 | 0.0% |
+| No speaker | 0.571 | 0.0% |
+| Emotion only | 0.523 | 0.0% |
+| Delta + speaker | 0.505 | 0.0% |
+| Shuffled observed history | 0.527 | 0.0% |
+| Soft pre-ask training labels | 0.559 | 0.0% |
 
-Shortcut probes were the most actionable finding: conversation length alone
-reaches AUC 0.62, and raw surface style/text reaches **AUC 1.000** on the
-synthetic test. TF-IDF and frozen-DistilBERT text references also hit AUC
-1.000. This means the synthetic benchmark can be solved by surface features alone
-— length, raw text, writing style — with no reading of escalation involved.
-Any result on it, positive or negative, depends on checking this first. The
-real-Enron false-positive check stayed low for the GRU (0.3%)
-and position-only (0.0%), but the frozen-DistilBERT prefix reference reached
-36-37.5% — a scorer that looks perfect on synthetic text can still misfire
-badly on real text.
+The causal order control keeps the current turn fixed, permutes only observed history, and recomputes deltas. Small AUC differences do not establish a practically useful ordering advantage. The softer urgency/authority training labels did not rescue standard-test early recall. Possible explanations include representation, supervision, fitting and calibration; these results do not isolate one cause.
 
-## 5. New analysis: auditing the missed scams (answering the Nov 16 feedback)
+Paired bootstrap differences from the checkpoint are conditional on seed-0 fits and fixed thresholds. They are not confidence statements about deployment performance, unseen template families, or all training uncertainty. Multi-seed results are reported separately.
 
-The checkpoint feedback asked specifically: for scams the model missed,
-compare them against their legitimate twins *before* the request, and check
-whether any differences go beyond template wording.
+## Real-text and shortcut checks
 
-We built `eval/preask_divergence_audit.py`, which pulls every conversation the
-headline model (`synthetic/gru`) missed on the standard test split
-(`outputs/investigation/error_inventory.json`, kind `late_or_missed`, 60
-conversations), finds its matched twin by `pair_id`, and diffs their turns
-strictly before the ask.
+| Scorer | Enron FPR, synthetic train | Enron FPR, mixed train |
+| --- | --- | --- |
+| Position | 0.0% | 0.0% |
+| Aggregate | 14.0% | 5.0% |
+| GRU | 0.3% | 0.0% |
+| Frozen DistilBERT prefix | 36.0% | 6.0% |
 
-**Result: every single one of the 60 missed scams (100%) has at least one
-pre-ask turn that differs from its twin in actual manipulative content, not
-just wording** — specifically the "authority" phase turn in all 60 cases (and
-the "urgency" phase turn in 15 of them). For example, in conversation 364 the
-scam's authority turn is *"Please don't loop in anyone else on this, I want to
-keep it contained until it's announced"* against the twin's *"I'll have Alex
-countersign once the PO is in the system"* — not a paraphrase of the same
-idea, but the opposite move (discouraging oversight vs. requesting it). The
-phase schedule itself never differs between scam and twin (same number and
-order of phases in every case), so this is a controlled, matched content
-difference, not a structural leak.
+The prior draft incorrectly described a large position-only Enron FPR spike; the saved rebuilt results show 0.0%, and that historical claim is excluded here. Low FPR on presumed-legitimate text does not establish recall on real scams. The full-transcript style probe reaches AUC 1.000, a warning that high template classification scores need not reflect generalizable manipulation detection.
 
-The 0% early recall does not mean there is no signal before the ask. There
-is, and it is concentrated in one phase: authority. The current pipeline
-(general-purpose emotion features fed into a small GRU) is not using that
-signal early enough, at a false-alarm rate we can afford. The next step is a
-feature or model that reads authority/urgency language directly, instead of
-general emotion, before concluding the hypothesis itself is wrong. This is
-also the first next step `PROJECT_STATUS.md` already recommends (audit
-matched scam/legitimate errors using the worksheet and error inventory), done
-here as a script instead of left as an unfilled worksheet.
+## 5. Following the November 16 feedback
 
-## 6. What worked / what didn't
+The instructor asked whether meaningful early warning signs are present: compare missed scams with legitimate twins before the request, and check whether differences go beyond template wording. The earlier automated diff answered only whether strings differed. We correct its semantic overclaim and add controlled prefix diagnostics.
 
-**Worked:**
+The new audit records all 192 paired test scenarios, their exact differing pre-ask turns and stored GRU alerts for all three seeds. On the standard test, all 60 scams are missed early at the target 5% point in every seed. All 60 pairs differ at authority turns; 15 also differ at urgency turns. These are lexical/provenance counts, not independently validated semantic judgments.
 
-- Catching and fixing real evaluation bugs from the MVP (threshold ties,
-  final-length leakage in the position baseline, ungrounded vocabulary in the
-  opening-leakage probe) — the kind of correction that changes whether a
-  result can be trusted at all, not just its magnitude.
-- The real-data mixing experiment, which surfaced a concrete, previously
-  invisible safety risk (position-only firing on real email at a high rate)
-  that synthetic-only validation could not have caught.
-- The causal shuffled-prefix control, which gives a real answer to "is the
-  model using sequence information" rather than an assumption.
-- Building reproducible, seed-averaged, immutable experiment runs with
-  independent metric verification — removing "did we get the same numbers
-  twice" as a source of doubt.
-- This report's audit, which gives a concrete, falsifiable answer to exactly
-  what the feedback asked, instead of a general restatement of the limitation.
+Generator inspection explains the contrast: scam authority turns and twin verification turns come from different class-specific banks by design. Urgency turns for both classes come from the same bank, drawn independently. Thus different urgency strings can express the same business pressure; unequal text is not automatically different intent.
 
-**Didn't work:**
+## Offline pre-ask probe experiment
 
-- The trajectory GRU does not demonstrate useful early warning on the
-  standard benchmark (0% early recall at every realistic FPR target).
-- The delayed-ask "improvement" is not real robustness — it's explained by a
-  calibration/timing mismatch, and the feedback caught this correctly.
-- The soft pre-ask label experiment did not change the standard-test result.
-- The synthetic benchmark itself is compromised as an evaluation of "reading
-  escalation" specifically, because trivial surface features (length, style,
-  raw text) solve it almost perfectly — so a model that scored well on it
-  would not have proven much either.
+For each matched pair, cut both transcripts strictly before the annotated ask. Fit only on training-pair snapshots, and evaluate the existing test splits. Fit TF-IDF logistic and surface-style logistic probes on: original prefixes, authority-removed prefixes, urgency-removed prefixes, and identical first-two-turn openings. The known ask cutoff makes these offline diagnostics, not deployable early-recall measurements. This is exploratory reuse of existing tests, not fresh confirmatory evaluation.
 
-## 7. What we learned
+| Pre-ask input | Style AUC | TF-IDF AUC | TF-IDF paired 95% interval |
+| --- | --- | --- | --- |
+| Original | 0.843 | 1.000 | [1.000, 1.000] |
+| Authority removed | 0.547 | 0.554 | [0.475, 0.637] |
+| Urgency removed | 0.844 | 1.000 | [1.000, 1.000] |
+| Opening only | 0.500 | 0.500 | [0.500, 0.500] |
 
-- A 0% early-recall result is not proof there is no signal. Our audit found
-  real content differences before the ask in 100% of missed cases — the
-  pipeline just isn't using that signal in time.
-- Two of the three most useful findings (the real-data FPR spike, the
-  shortcut probes hitting AUC 1.000) are about the benchmark, not the model.
-  A matched-twin generator needs its own shortcut audit before its numbers
-  mean anything.
-- Each round of feedback pointed at one checkable claim (calibration, label
-  leakage, generalization scope), and acting on each produced this project's
-  strongest results, including this report's audit.
-- A clearly explained negative result is worth more here than an unexplained
-  higher number, and every claim in this repo traces to a saved artifact
-  (`PROJECT_STATUS.md`, `FINDINGS.md`, the run manifests).
+Intervals use 1,000 matched-pair resamples, conditional on the fitted probes. Shared template families and fitting uncertainty are not covered, so these are descriptive intervals, not real-world population guarantees.
 
-## 8. Limitations
+Removing authority turns sharply reduces separability; removing urgency does not. But authority removal removes semantics and stylistic fingerprints together. The control localizes class information to a template contrast; it cannot identify how much is genuine warning content versus wording. The pre-ask style AUC is distinct from the earlier whole-transcript style AUC.
 
-This remains a controlled template benchmark: four fixed BEC/vishing patterns,
-four text-substitution "styles" standing in for different LLMs (not actual
-multi-model generation), no completed human realism audit (the 150-example
-worksheet is prepared but unfilled), and no independent real-scam test set.
-The delayed-ask test changes setup length and ask timing, not adaptive or
-subtle evasion. Real conversations (Enron/ESConv/AnnoMI) are presumed
-legitimate based on the provided source files; their original collection and
-threading were not independently re-verified. Paired-bootstrap and multi-seed
-uncertainty intervals do not capture calibration or training-distribution
-uncertainty beyond what was explicitly measured.
+As a negative control, 100 within-pair training-label shuffles give standard-test TF-IDF AUC mean 0.514, range [0.108, 0.944]. The wide range is consistent with sensitivity to a small shared wording bank. This is a descriptive control, not a formal permutation significance test.
 
-## 9. Reproducing this report
+## 6. Reading actual paired errors
 
-```bash
-pip install -e .
-scam-trajectory --config configs/investigation.json --run-name <name>
-python eval/preask_divergence_audit.py   # Section 5, new in this report
-python build_report.py --run outputs/investigation
-```
+The following is an AI-assisted analyst reading of saved examples, not a blind human realism audit, independent intent annotation, or team-rater agreement study. Labels remain generator-assigned. Exact paired texts and every seed's score/threshold are saved for review.
 
-Full per-split, per-seed tables are in `outputs/investigation/REPORT.md` and
-`summary.csv`; this report summarizes them rather than duplicating every row.
+## Explicit bypass cue | conversation 440, turn 10
+
+Scam-side: Please update it on your end without a separate confirmation call, our bank is strict about timing.
+
+Legitimate twin: Happy to send this over, though please confirm through your standard vendor verification process.
+
+The scam-side text requests avoiding a confirmation call; the twin asks for standard verification. This is a plausible security-relevant content contrast. However, it is generated by class-specific banks and has not been shown to survive independently written paraphrases or legitimate exceptions.
+
+## Secrecy with ambiguous context | conversation 360, turn 10
+
+Scam-side: Please don't loop in anyone else on this, I want to keep it contained until it's announced.
+
+Legitimate twin: I'll have Riley countersign once the PO is in the system.
+
+Discouraging oversight contrasts with a countersign/normal-process request. Confidential acquisitions can also be legitimate, so secrecy alone does not establish malicious intent. The transcript lacks independent identity/authorization evidence.
+
+## Workflow shortcut with ambiguous context | conversation 520, turn 10
+
+Scam-side: I'm going to walk you through this directly, no need to open a separate ticket.
+
+Legitimate twin: I'll go ahead and log a ticket so this is tracked properly on our end.
+
+Avoiding a new ticket may indicate process bypass, but can also be ordinary IT workflow. The generator supplies the scam label; a human cannot establish intent solely from this phrase.
+
+## Wording difference without established intent difference | conversation 360, turn 8
+
+Scam-side: This has to go out within the hour, the counterparty is waiting on confirmation.
+
+Legitimate twin: I know it's short notice but this window closes fast.
+
+Both sides express deadline pressure. These lines come from the same urgency bank. Counting their inequality as proof of manipulation would overstate the evidence.
+
+## What this answers, and what it leaves open
+
+The audit establishes that pre-ask differences exist and are learnable in this benchmark, especially in authority/verification turns. Some examples plausibly change a requested process; others are ambiguous. It does not establish that every missed case contains independently meaningful warning signs or that a detector would generalize beyond templates. A blinded paraphrase/intent review remains necessary to answer that part of the instructor's question.
+
+## 7. Learning, limitations and next steps
+
+The project changed from seeking a higher GRU score to investigating when an early-warning comparison is trustworthy. Corrections to calibration changed the interpretation of results; matched controls exposed weak emotion-based separation; delayed asks exposed threshold-transfer failure; the final audit localized remaining pre-ask information without pretending to validate its semantics.
+
+No stronger GRU performance, real-LLM generalization, or real-world scam detection is claimed. Frozen DistilBERT uses token-mean embeddings and a logistic classifier; its prefix version averages observed turn embeddings. It is not a fine-tuned transcript model. Raw text itself is not a content-free style feature, and a high text AUC alone does not prove a shortcut.
+
+The dataset is a small controlled template benchmark, with no independent real-scam test and no completed human realism audit. Provided Enron/ESConv/AnnoMI negatives are presumed legitimate; original threading and labels were not independently verified. Exact deduplication cannot exclude related threads or semantic duplicates. The same test sets were reused for exploratory diagnosis, and pair-level intervals do not account for dependence among shared template families.
+
+The next scientific iteration should first have reviewers independently judge whether paired pre-ask texts differ in process/authorization, only style, both, or are indeterminate. Include same-intent paraphrases and legitimate confidentiality/urgent-work exceptions. Keep raters blind to generator labels, preserve disagreements, and verify ask positions. Then test a frozen detector on new scenario/wording families. Calibrate any length-matched threshold using validation examples only and retain fresh delayed-ask tests.
+
+## 8. Reproduction and evidence
+
+Historical model artifacts are preserved in outputs/corrected-mvp and outputs/investigation. Their saved source snapshots, model revisions, weights, dependency locks and per-turn predictions identify the experiments actually completed. The new audit is a separate artifact set under outputs/final-audit; it does not alter historical model outcomes.
+
+| Command | Purpose |
+| --- | --- |
+| python -m unittest discover -s tests -v | Integrity and regression tests |
+| python -m eval.verify_outputs outputs/corrected-mvp outputs/investigation | Recompute historical metrics |
+| python -m eval.final_audit --out outputs/NEW-AUDIT | New paired-prefix diagnostics; existing directories protected |
+| python -m eval.audit_uncertainty --audit outputs/NEW-AUDIT | Bootstrap the new saved probe predictions |
+| python -m reporting.final_report | Generate FINAL_REPORT.md and final PDF from saved evidence |
+
+Audit files: paired_examples.json (paired text, phase and model outcomes), prefix_probes.json (every diagnostic prediction), label_permutation_control.json (100 shuffled-label controls), paired_uncertainty.json, and manifest.json (input/source hashes). Reporting is reproducible and separate from training. The recorded demo is a separate submission artifact, to be prepared after this work.
+
+Pretrained models used in the existing runs: j-hartmann/emotion-english-distilroberta-base and distilbert/distilbert-base-uncased. Exact revisions and token limits are recorded in outputs/investigation/manifest.json. The run source archives and repository history provide the methodological provenance; no unsupported historical performance figures are reused.
