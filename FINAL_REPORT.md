@@ -61,9 +61,29 @@ confounds, tested against its own shortcuts before trusting the result.
 | Instructor feedback on MVP | — | Called the prototype, baselines and earliness metric a good start, but flagged three concrete issues: (1) validation FPR could exceed its own target; (2) pre-ask training labels deserved investigation; (3) the "generator" holdout changes template style, not a real LLM. |
 | Investigation & iteration checkpoint (rebuilt) | Nov 11 | Full rebuild addressing all three points: conservative tie-aware calibration with reported actual FPR, a soft pre-ask-label experiment, explicit "style not LLM" labeling throughout. Added real-data mixing, a delayed-ask stress test, 9 feature/causal ablations, shortcut probes, and text-model references (TF-IDF, frozen DistilBERT), all averaged over 3 training seeds. |
 | Instructor feedback on checkpoint | Nov 16 | Confirmed the delayed-ask "improvement" is a calibration failure (false alarms rise even more than recall does), confirmed early recall is still 0% after the label experiment, and asked for a specific audit: compare missed scams against their legitimate twins before the request and check whether any difference goes beyond template wording. |
-| This final report | Nov 17 | Directly answers that audit request (Section 6) and draws the project's final conclusions. |
+| This final report | Nov 17 | Directly answers that audit request (Section 7) and draws the project's final conclusions. |
 
-## 4. What we tried
+## 4. System design
+
+The pipeline has four stages. `data/` generates matched-twin synthetic
+conversations (and loads the real Enron/ESConv/AnnoMI threads for the
+real-data experiments). `features/` turns each turn into a 7-dim emotion
+distribution, its turn-to-turn change, and a speaker flag, using a frozen
+pretrained emotion classifier. `models/` scores each turn with one of four
+scorers (position-only, isolated-message, running aggregate, trajectory
+GRU). `eval/` and `reporting/` calibrate a threshold on synthetic validation
+twins, compute AUC/early-recall/observed-FPR, and independently re-verify
+every saved metric against the raw predictions before a run counts as
+complete. Full code layout is in `ARCHITECTURE.md`.
+
+The core goal we committed to was the four-scorer comparison with the AT@FPR
+earliness metric on synthetic matched-twin data. The stretch goals we
+actually pursued were real-data mixing, the delayed-ask stress test, the
+causal shuffled-prefix control, the soft pre-ask label experiment, shortcut
+probes, and -- new in this submission -- the pre-ask divergence audit. All of
+them ran to completion.
+
+## 5. What we tried
 
 - **Four core scorers** on per-turn emotion features (7-dim distribution, 7-dim
   turn-to-turn change, 1-dim speaker flag): position-only, isolated-message
@@ -89,9 +109,9 @@ confounds, tested against its own shortcuts before trusting the result.
   legitimate without reading escalation at all?
 - **This report's new addition**: a direct per-turn audit of every scam the
   headline model missed, against its matched twin, to see whether real content
-  differences exist before the ask turn (Section 5).
+  differences exist before the ask turn (Section 7).
 
-## 5. What we found
+## 6. What we found
 
 **Standard test** (in-distribution, target 5% FPR, mean over 3 seeds):
 
@@ -139,7 +159,7 @@ and position-only (0.0%), but the frozen-DistilBERT prefix reference reached
 36-37.5% — a scorer that looks perfect on synthetic text can still misfire
 badly on real text.
 
-## 6. New analysis: auditing the missed scams (answering the Nov 16 feedback)
+## 7. New analysis: auditing the missed scams (answering the Nov 16 feedback)
 
 The checkpoint feedback asked specifically: for scams the model missed,
 compare them against their legitimate twins *before* the request, and check
@@ -173,7 +193,7 @@ also the first next step `PROJECT_STATUS.md` already recommends (audit
 matched scam/legitimate errors using the worksheet and error inventory), done
 here as a script instead of left as an unfilled worksheet.
 
-## 7. What worked / what didn't
+## 8. What worked / what didn't
 
 **Worked:**
 
@@ -204,7 +224,32 @@ here as a script instead of left as an unfilled worksheet.
   raw text) solve it almost perfectly — so a model that scored well on it
   would not have proven much either.
 
-## 8. What we learned
+## 9. Challenges and mitigation
+
+- Calibration could silently exceed its target FPR on tied or small
+  validation sets. We tested for this directly and report observed, not
+  assumed, FPR on every split.
+- Pre-ask training labels could leak the answer into the model. We tested a
+  soft-label variant that only touches training patterns, confirmed held-out
+  test labels are never altered, and reported that it did not rescue early
+  recall rather than counting "we tried a fix" as success.
+- The synthetic benchmark itself could be solvable by shortcuts unrelated to
+  escalation. We built shortcut probes (length, style, raw text)
+  specifically to check this, and they did find a shortcut -- which is why
+  the benchmark's results are treated with real caution rather than taken at
+  face value.
+- A model that looks safe on synthetic legitimate text could still misfire
+  on real text. We held out 200 real Enron threads purely for an independent
+  false-positive check, never used in training or calibration.
+- Comparing nine ablations across three seeds each is easy to get wrong
+  silently. Every run independently re-verifies its own saved metrics
+  against raw predictions before it counts as complete, so a result that
+  looks good but doesn't reproduce from its own predictions cannot ship.
+- The delayed-ask result looked like a win until we checked its false-positive
+  rate on that split's own legitimate twins. Checking the matching FPR,
+  not stopping at the first metric, is what caught it.
+
+## 10. What we learned
 
 - A 0% early-recall result is not proof there is no signal. Our audit found
   real content differences before the ask in 100% of missed cases — the
@@ -220,7 +265,7 @@ here as a script instead of left as an unfilled worksheet.
   higher number, and every claim in this repo traces to a saved artifact
   (`PROJECT_STATUS.md`, `FINDINGS.md`, the run manifests).
 
-## 9. Limitations
+## 11. Limitations
 
 This remains a controlled template benchmark: four fixed BEC/vishing patterns,
 four text-substitution "styles" standing in for different LLMs (not actual
@@ -233,7 +278,7 @@ threading were not independently re-verified. Paired-bootstrap and multi-seed
 uncertainty intervals do not capture calibration or training-distribution
 uncertainty beyond what was explicitly measured.
 
-## 10. Future directions
+## 12. Future directions
 
 - Build a feature that reads authority/urgency language directly (a keyword
   rule or a small fine-tuned classifier on the phrase itself), instead of
@@ -250,12 +295,12 @@ uncertainty beyond what was explicitly measured.
 - Build an independent real-scam test set. The current real-data check only
   validates the false-positive side (legitimate text), not true scams.
 
-## 11. Reproducing this report
+## 13. Reproducing this report
 
 ```bash
 pip install -e .
 scam-trajectory --config configs/investigation.json --run-name <name>
-python eval/preask_divergence_audit.py   # Section 6, new in this report
+python eval/preask_divergence_audit.py   # Section 7, new in this report
 python build_report.py --run outputs/investigation
 ```
 
