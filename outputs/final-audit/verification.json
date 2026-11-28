@@ -1,0 +1,17 @@
+{
+  "probe_split_results_verified": 40,
+  "label_shuffles_verified": 100,
+  "matched_pairs_checked": 192,
+  "gru_seeds_checked": 3,
+  "refit_note": "New deterministic refits reproduce every saved probe score at 1e-10 tolerance; verified refits saved separately.",
+  "source_hashes": {
+    "eval/final_audit.py": "e932bae1adf94ec0b375658ce7d0711e3f1bc6a6a47e437dd9c9cb8b2b2974f2",
+    "eval/audit_uncertainty.py": "7298569e44f82a849e44ecefc12b87f7fa74d7753e3d9fc03ed9e94c400295c8",
+    "eval/verify_final_audit.py": "20f4327cfb271edf723c270155283d1ee7f1273f314eb82fec12219eef6a3b28",
+    "data/schema.py": "053d9e2812cd17baaba47408c7f5456246f2fc3382b180b10d532f9ef62b55c4",
+    "data/investigation_data.py": "00a5802e7214142aa7b9586d4ccf2ac8dea38369976e737ceddc5cda7417956c",
+    "data/generate_data.py": "6edd0b479ecc1e13500ec5f4f6760d4bf0128a5f0b967cd0132efb30f991d6e3",
+    "experiments/probes.py": "a8fd829a37be70581893c8dd3da3ad4312358c2c8db47f09acd081f3bffe13f3",
+    "pyproject.toml": "f8eda9d8d5db85626b6daaccb08c635841e7e998f902458827cde63caff1861e"
+  }
+}

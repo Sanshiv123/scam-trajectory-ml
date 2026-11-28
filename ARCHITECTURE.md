@@ -22,7 +22,10 @@ models/
 eval/
   evaluate.py             Calibration, FPR, AUC and early-warning metrics
   verify_outputs.py       Recompute metrics from persisted predictions
-  preask_divergence_audit.py  Pre-ask content audit: missed scams vs. matched twins (final submission)
+  preask_divergence_audit.py  Pre-ask lexical-difference audit: missed scams vs. matched twins
+  final_audit.py          Paired-prefix diagnostics: authority/urgency masking, label-shuffle control
+  audit_uncertainty.py    Bootstrap uncertainty over the final-audit's saved probe predictions
+  verify_final_audit.py   Independently re-verify final-audit outputs against their manifest hashes
 experiments/
   config.py               Typed, validated settings
   datasets.py             Assemble the configured train/calibration/test pools
@@ -35,8 +38,11 @@ experiments/
 reporting/
   summary.py              Tables, bootstrap comparisons, plots and error inventory
   checkpoint.py           Checkpoint PDF from completed artifacts
+  final_report.py         Final-submission PDF/Markdown source generated from saved evidence
 tests/                    Scientific integrity and workflow regression checks
 outputs/                  Immutable completed results and named future runs
+outputs/final-audit/      Paired-prefix diagnostics, masking controls, label-shuffle control,
+                          verified refits and provenance manifest (final submission)
 output/pdf/               Reviewed submission PDF and its provenance
 ```
 

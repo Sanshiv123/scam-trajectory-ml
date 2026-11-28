@@ -1,0 +1,23 @@
+{
+  "git_head": "7f1cf48f260cd6f7c4c20cb94a31ba774261690e",
+  "python": "3.12.14",
+  "input_hashes": {
+    "outputs/investigation/dataset.json": "9daa2fb40cdb76c70403ce1b33297afa2f28968604f3bfe6219f3376cca271ae",
+    "outputs/investigation/error_inventory.json": "91390ba53e275d0db12d605817be5f294ddcacb95e62b4533162abe754e9a01d",
+    "outputs/investigation/synthetic/gru/seed-0/predictions.npz": "e0cd6b80e8b4f0693818089f3f20e146995730d1ca9cc4766a462db2c1aae0cd",
+    "outputs/investigation/synthetic/gru/seed-1/predictions.npz": "cd7c3ea1220444fabb2caa78c0a3a75b884d2d2df243c3822cbccc8a08c28cff",
+    "outputs/investigation/synthetic/gru/seed-2/predictions.npz": "2694cac656e68b9f916369ac94d457c192bc41d700accf2c259d52c12eac7aab",
+    "outputs/investigation/synthetic/gru/seed-0/metrics.json": "8f189bf209c6b1b855c40c0ca2bccb9473553837d58ca6d0ccd27227e329881c",
+    "outputs/investigation/synthetic/gru/seed-1/metrics.json": "22cfdaa152f676b5f8100f8401c80ab99c944b6f5bb7e870ef600fc6e9239818",
+    "outputs/investigation/synthetic/gru/seed-2/metrics.json": "5ad2068de5a7c4984676b3c42b56780aac5dd1d057a9b8dc8311986fbdd1ddab"
+  },
+  "source_hashes": {
+    "eval/final_audit.py": "e932bae1adf94ec0b375658ce7d0711e3f1bc6a6a47e437dd9c9cb8b2b2974f2",
+    "data/investigation_data.py": "00a5802e7214142aa7b9586d4ccf2ac8dea38369976e737ceddc5cda7417956c",
+    "experiments/probes.py": "a8fd829a37be70581893c8dd3da3ad4312358c2c8db47f09acd081f3bffe13f3"
+  },
+  "method": "Offline oracle-cutoff prefix snapshots; fit on train only; masks remove content AND style together",
+  "human_annotation_completed": false,
+  "independent_paraphrase_validation_completed": false,
+  "permutation_note": "100 training-label shuffles, descriptive negative control, not a significance test"
+}

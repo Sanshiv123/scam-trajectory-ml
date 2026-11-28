@@ -1,5 +1,16 @@
 # Current project assessment
 
+November 28 update: the final submission adds controlled pre-ask diagnostics and
+paired text examples (`outputs/final-audit/`). Removing authority turns drops
+standard-prefix TF-IDF AUC from 1.000 to 0.554; removing urgency leaves it at
+1.000. This localizes the benchmark's class information to the
+authority/verification template contrast, without proving generalizable semantic
+warning signs. These are offline, ask-cutoff probes, not improvements to the
+operational GRU. The earlier claim (in `eval/preask_divergence_audit.py`'s
+`content_difference` field) that all lexical differences prove meaningful
+manipulation is withdrawn; that script and its output are retained as a
+historical lexical-only artifact, corrected in `FINAL_REPORT.md`.
+
 The current detector does not demonstrate useful early detection on the revised
 benchmark. The investigation is still viable, but the dataset's realism and
 surface shortcuts limit the strength of both positive and negative conclusions.
