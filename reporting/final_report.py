@@ -23,7 +23,7 @@ def main():
     parser.add_argument("--run", type=Path, default=Path("outputs/investigation"))
     parser.add_argument("--audit", type=Path, default=Path("outputs/final-audit"))
     parser.add_argument(
-        "--training-check", type=Path, default=Path("outputs/training-length-check")
+        "--training-check", type=Path, default=Path("outputs/training-length-verified")
     )
     parser.add_argument("--out", type=Path, default=Path("output/pdf/FINAL_REPORT.pdf"))
     parser.add_argument("--markdown", type=Path, default=Path("FINAL_REPORT.md"))
@@ -33,6 +33,15 @@ def main():
     check_dir = args.training_check
     if not all((d / "COMPLETE").exists() for d in (run, audit, check_dir)):
         raise ValueError("Completed input runs required")
+    verification = read(check_dir / "verification.json")
+    if (
+        verification["summary_sha256"]
+        != hashlib.sha256((check_dir / "summary.json").read_bytes()).hexdigest()
+    ):
+        raise ValueError("Training summary differs from verified evidence")
+    for name, digest in verification["artifact_hashes"].items():
+        if hashlib.sha256((check_dir / name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Verified training artifact changed: {name}")
     check = read(check_dir / "summary.json")
     long_updates = check["ablation_updates"]
     short_updates = min(check["full_gru"], key=int)
@@ -63,10 +72,10 @@ def main():
     phase_counts = Counter(c["phase"] for r in standard for c in r["changes"])
     styles = getSampleStyleSheet()
     styles.add(
-        ParagraphStyle(name="BodyR", fontName="Helvetica", fontSize=10, leading=13, spaceAfter=8)
+        ParagraphStyle(name="BodyR", fontName="Helvetica", fontSize=9.5, leading=12, spaceAfter=7)
     )
     styles.add(
-        ParagraphStyle(name="SmallR", fontName="Helvetica", fontSize=8.4, leading=11, spaceAfter=6)
+        ParagraphStyle(name="SmallR", fontName="Helvetica", fontSize=8.2, leading=10.5, spaceAfter=5)
     )
     styles["Title"].fontSize = 19
     styles["Title"].leading = 23
@@ -114,7 +123,7 @@ def main():
         story.append(PageBreak())
 
     h("Emotional Trajectory Detection of Social Engineering", True)
-    h("Final project report | November 29, 2026")
+    h("Final project report | November 30, 2026")
     p("Team 6: Rahul Ajith Kumar, Sanchusri Kavitha Babu, Sisvanthkumar Sathivadivel", True)
     p("Code and evidence: https://github.com/Sanshiv123/scam-trajectory-ml/tree/main", True)
     h("1. Question, scope and conclusion")
@@ -125,7 +134,7 @@ def main():
         f'The revised emotion GRU achieves standard-test AUC {auc("synthetic/gru")} and early recall {early("synthetic/gru")} at a target 5% operating point; observed test FPR is {fpr("synthetic/gru")}. This setup does not demonstrate useful early warning. The final audit finds exploitable pre-ask information, largely localized to a deliberately class-specific authority/verification template contrast. It cannot establish that this information generalizes beyond template wording.'
     )
     p(
-        f"A training-length check (section 5) shows that this reported GRU is undertrained: with {short_updates} full-batch updates it reaches only {gru_short['train_auc']:.3f} AUC on its own training data. Trained for {long_updates} updates with nothing else changed, its standard-test AUC rises to {gru_long['test']['auc']:.3f}, yet early recall stays at {gru_long['test']['early_recall']:.1%} and unseen-pattern AUC falls to {gru_long['test_heldout_pattern']['auc']:.3f}. The early-warning failure therefore does not come from underfitting. It follows from the training labels and from how little separates a scam from its twin before the ask."
+        f"A training-length check (section 5) shows insufficient training fit in the original configuration: with {short_updates} full-batch updates it reaches only {gru_short['train_auc']:.3f} AUC on its own training data. With {long_updates} updates and the same data, architecture and optimizer settings, its standard-test AUC rises to {gru_long['test']['auc']:.3f}, yet early recall stays at {gru_long['test']['early_recall']:.1%} and unseen-pattern AUC falls to {gru_long['test_heldout_pattern']['auc']:.3f}. Longer training improves whole-conversation ranking without materially rescuing early recall in these tested settings. This comparison does not isolate why early warning remains weak; supervision, feature limitations and template design remain plausible contributors."
     )
     h("2. From the MVP to the investigation")
     p(
@@ -222,9 +231,9 @@ def main():
     )
     page()
 
-    h("5. Why early warning fails: training length and labels")
+    h("5. Training length, early warning and supervision")
     p(
-        f"The GRU is trained full-batch, so the {short_updates} configured epochs are {short_updates} optimizer updates. To test whether that is enough, we refit the synthetic-condition GRU from the saved frozen emotion features with more updates and changed nothing else: same data, labels, architecture, learning rate, seeds and validation-only threshold calibration. The {short_updates}-update refits reproduce the saved predictions (largest per-turn difference {max(check['reproduction_max_abs_diff'].values()):.1e}) and every saved metric, so the comparison starts from the reported model."
+        f"The GRU is trained full-batch, so the {short_updates} configured epochs are {short_updates} optimizer updates. To test whether that is enough, we refit the synthetic-condition GRU from the saved frozen emotion features at four update counts, holding data, labels, architecture, learning rate, seeds and validation-only calibration fixed. Runtime versions are recorded in the new manifest; numerical reproduction is checked explicitly. The {short_updates}-update refits reproduce the saved predictions (largest per-turn difference {max(check['reproduction_max_abs_diff'].values()):.1e}) within float32 tolerance. All 30 new fits retain weights, per-turn predictions and full metrics; independent replay verifies the weights reproduce predictions and that predictions reproduce the report."
     )
     table(
         [
@@ -259,7 +268,7 @@ def main():
         True,
     )
     p(
-        f"At {short_updates} updates the GRU has not fit its own training data, so its near-chance standard-test AUC mostly reflects underfitting, not a property of emotion trajectories. Longer training raises whole-conversation AUC, but the pre-ask AUC stays at or below 0.5 and early recall stays near zero. The extra fit does not carry over to the unseen scam pattern, and false alarms on real Enron email rise. Better training therefore helps the GRU recognize a scam after the ask in familiar templates, not before it."
+        f"At {short_updates} updates the GRU has not fit its own training data, which makes its near-chance standard-test AUC insufficient evidence about the value of emotion trajectories. Longer training raises whole-conversation AUC, but the pre-ask AUC stays at or below 0.5 and early recall stays near zero. The extra fit does not carry over to the unseen scam pattern, and false alarms on real Enron email rise. These exploratory comparisons support better whole-transcript ranking on familiar templates, without demonstrating useful early warning or transfer to unseen patterns. The tested update counts were inspected on existing tests; they are not a validation-selected operating model or a fresh confirmatory result."
     )
     table(
         ["GRU variant", "Standard AUC", "Early recall", "Test FPR", "Pre-ask AUC"],
@@ -287,14 +296,14 @@ def main():
         [170, 75, 75, 70, 80],
     )
     p(
-        f"All variants refit with {long_updates} updates, seeds 0, 1 and 2. Removing feature groups, shuffling observed history or softening pre-ask labels gives standard AUC between {min(v['mean']['test']['auc'] for v in check['variants_at_ablation_updates'].values()):.3f} and {max(v['mean']['test']['auc'] for v in check['variants_at_ablation_updates'].values()):.3f}, against {gru_long['test']['auc']:.3f} for the full GRU, and no variant exceeds {max(v['mean']['test']['early_recall'] for v in check['variants_at_ablation_updates'].values()):.1%} early recall. Turn order and deltas may add a little whole-conversation ranking, but none of these changes produces useful early warning. The shuffled-history control trains on one label per shuffled prefix, so its training differs from the full GRU in more than turn order.",
+        f"All variants refit with {long_updates} updates, seeds 0, 1 and 2. Removing feature groups, shuffling observed history or softening pre-ask labels gives standard AUC between {min(v['mean']['test']['auc'] for v in check['variants_at_ablation_updates'].values()):.3f} and {max(v['mean']['test']['auc'] for v in check['variants_at_ablation_updates'].values()):.3f}, against {gru_long['test']['auc']:.3f} for the full GRU, and no variant exceeds {max(v['mean']['test']['early_recall'] for v in check['variants_at_ablation_updates'].values()):.1%} early recall. These seed means are descriptive comparisons, without paired uncertainty for the differences; they do not establish a causal benefit of turn order or deltas. No tested variant demonstrates useful early warning. The shuffled-history control trains on one label per shuffled prefix, so its training differs from the full GRU in more than turn order.",
         True,
     )
     p(
-        "Three properties of the benchmark explain the result. First, the training labels mark every turn before the ask as legitimate, for scams and twins alike, so every scorer is trained not to alert before the ask; early recall near zero is close to built in. The soft-label variant only relaxes this for urgency and authority turns. Second, before the ask a scam and its twin differ in a meaningful way at only one turn, the authority turn two turns before the ask. The urgency turns come from the same phrase bank for both classes, and every other pre-ask turn is identical. Third, every turn after the ask is word-for-word identical in the scam and its twin but labeled scam in one and legitimate in the other."
+        "Three benchmark properties motivate possible explanations; this study does not causally isolate them. First, the training labels mark every turn before the ask as legitimate, for scams and twins alike, which discourages pre-ask alerts but does not mathematically force zero early recall. The soft-label variant only relaxes this for urgency and authority turns. Second, before the ask a scam and its twin use different class-specific phrase banks at the authority turn two turns before the ask. Whether these contrasts convey independently valid warning information remains unverified. The urgency turns come from the same phrase bank for both classes, and other pre-ask turns are identical within each pair; urgency wording can differ because the shared bank is sampled independently. Third, every turn after the ask is word-for-word identical in the scam and its twin but labeled scam in one and legitimate in the other."
     )
     p(
-        f"The third property matters most for scorers that see one turn at a time. They receive identical text with opposite labels, which they cannot learn from, and this likely explains why the isolated-message baseline scores below chance (standard AUC {auc('synthetic/message')}). A fairer next design would label turns by what is observable at that point, and would give scams and twins pre-ask turns that differ in validated, independently written ways."
+        f"The third property matters most for scorers that see one turn at a time. They receive identical text with opposite labels, which cannot be distinguished by isolated text alone. This ambiguity is a possible contributor to weak isolated-message performance, not a demonstrated explanation of its below-chance ranking (standard AUC {auc('synthetic/message')}). A useful next design would separately annotate observable warning cues and eventual scam outcomes, and would give scams and twins pre-ask turns that differ in validated, independently written ways."
     )
     page()
 
@@ -390,10 +399,10 @@ def main():
 
     h("8. Learning, limitations and next steps")
     p(
-        "The project changed from seeking a higher GRU score to investigating when an early-warning comparison is trustworthy. Corrections to calibration changed the interpretation of results; matched controls exposed weak emotion-based separation; delayed asks exposed threshold-transfer failure; the final audit localized remaining pre-ask information without pretending to validate its semantics. A late training-length check showed that the reported GRU was undertrained, which changed how its near-chance score should be read but not the early-warning conclusion."
+        "Calibration corrections, paired controls and delayed-ask failures changed how we interpreted the model. Prefix diagnostics localized information without establishing semantic validity. The training sweep shows why a weakly fit baseline cannot support a broad negative claim about emotion trajectories. Our rerun exactly reproduces the original 30-update predictions, but longer fits differ numerically from the earlier summary-only run. We report the new saved fits, without pooling runs or attributing differences to a proven cause; identical seeds do not guarantee identical long-training results across runtimes."
     )
     p(
-        "No stronger GRU performance, real-LLM generalization, or real-world scam detection is claimed. Frozen DistilBERT uses token-mean embeddings and a logistic classifier; its prefix version averages observed turn embeddings. It is not a fine-tuned transcript model. Raw text itself is not a content-free style feature, and a high text AUC alone does not prove a shortcut."
+        "Longer training improves standard-template whole-transcript AUC in this exploratory sweep. Useful early warning, real-LLM generalization and real-world scam detection remain unestablished. Frozen DistilBERT uses token-mean embeddings and a logistic classifier; its prefix version averages observed turn embeddings. It is not a fine-tuned transcript model. Raw text itself is not a content-free style feature, and a high text AUC alone does not prove a shortcut."
     )
     p(
         "The dataset is a small controlled template benchmark, with no independent real-scam test and no completed human realism audit. Provided Enron/ESConv/AnnoMI negatives are presumed legitimate; original threading and labels were not independently verified. Exact deduplication cannot exclude related threads or semantic duplicates. The same test sets were reused for exploratory diagnosis, and pair-level intervals do not account for dependence among shared template families."
@@ -423,7 +432,11 @@ def main():
             ],
             [
                 "python -m eval.training_length_check --out outputs/NEW-CHECK",
-                "Refit the GRU and its variants with more updates",
+                "Refit and save weights, predictions and metrics for all 30 fits",
+            ],
+            [
+                "python -m eval.verify_training_length_check",
+                "Reload all weights; replay predictions and recompute metrics",
             ],
             [
                 "python -m reporting.final_report",
@@ -433,7 +446,7 @@ def main():
         [295, 175],
     )
     p(
-        "Audit files: paired_examples.json (paired text, phase and model outcomes), prefix_probes.json (every diagnostic prediction), label_permutation_control.json (100 shuffled-label controls), paired_uncertainty.json, and manifest.json (input/source hashes). Training-length files: outputs/training-length-check/summary.json (per-seed metrics for every update count and variant) and manifest.json (input/source hashes). Reporting is reproducible and separate from training. The recorded demo is a separate submission artifact, to be prepared after this work.",
+        "Audit files: paired_examples.json (paired text, phase and model outcomes), prefix_probes.json (every diagnostic prediction), label_permutation_control.json (100 shuffled-label controls), paired_uncertainty.json, and manifest.json (input/source hashes). Verified training-length evidence: outputs/training-length-verified/ contains per-fit model.pt, predictions.npz, metrics.json and fit.json, plus aggregate summary.json, source.zip, runtime lock, input/source hashes and verification.json. Sisvanth's earlier summary-only outputs/training-length-check/ remains preserved separately. Reporting is reproducible and separate from training. The recorded demo is a separate submission artifact, to be prepared after this work.",
         True,
     )
     p(
@@ -445,7 +458,7 @@ def main():
 
     def footer(canvas, doc):
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(45, 26, "Team 6 | Final investigation | November 29, 2026")
+        canvas.drawString(45, 26, "Team 6 | Final investigation | November 30, 2026")
         canvas.drawRightString(565, 26, str(doc.page))
 
     SimpleDocTemplate(
@@ -458,9 +471,9 @@ def main():
         title="Emotional Trajectory Detection: Final Investigation",
         author="Team 6",
     ).build(story, onFirstPage=footer, onLaterPages=footer)
-    args.markdown.write_text("\n".join(md), encoding="utf-8")
+    args.markdown.write_bytes("\n".join(md).encode("utf-8"))
     sources = [
-        Path(__file__),
+        Path("reporting/final_report.py"),
         audit / "manifest.json",
         audit / "prefix_probes.json",
         audit / "paired_uncertainty.json",
@@ -468,14 +481,15 @@ def main():
         audit / "label_permutation_control.json",
         check_dir / "summary.json",
         check_dir / "manifest.json",
+        check_dir / "verification.json",
     ]
     provenance = {
-        "inputs": {str(f): hashlib.sha256(f.read_bytes()).hexdigest() for f in sources},
+        "inputs": {f.as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sources},
         "pdf_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
         "markdown_sha256": hashlib.sha256(args.markdown.read_bytes()).hexdigest(),
     }
-    args.out.with_suffix(".provenance.json").write_text(
-        json.dumps(provenance, indent=2), encoding="utf-8"
+    args.out.with_suffix(".provenance.json").write_bytes(
+        json.dumps(provenance, indent=2).encode("utf-8")
     )
     print(args.out.resolve())
 

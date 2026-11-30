@@ -10,3 +10,6 @@ output/** -text
 eval/final_audit.py -text
 eval/audit_uncertainty.py -text
 reporting/final_report.py -text
+
+# Preserve the Markdown bytes recorded in final-report provenance.
+FINAL_REPORT.md -text

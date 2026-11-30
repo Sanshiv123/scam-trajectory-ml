@@ -10,7 +10,7 @@ Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current scientific assessmen
 and [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. The model's weak results
 are preserved as evidence; restructuring the code does not improve those metrics.
 
-The November 28 final investigation follows the instructor's Nov 16 feedback.
+The final investigation, updated November 30, follows the instructor's Nov 16 feedback.
 Start with `FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf`. The final audit in
 `outputs/final-audit/` compares actual paired pre-ask text across all three GRU
 seeds, tests authority/urgency removal and identical openings, and runs 100
@@ -18,9 +18,9 @@ training-label shuffles. It does not infer semantic meaning from string inequali
 Independent human intent/realism validation remains uncompleted and is not claimed.
 
 The GRU trains full-batch, so each configured epoch is one optimizer update. The
-training-length check in `outputs/training-length-check/` refits it from the saved
+verified training-length check in `outputs/training-length-verified/` refits it from the saved
 features with 30 to 1000 updates. The reported 30-update GRU underfits; longer
-training raises whole-conversation AUC but not early warning. See section 5 of
+training improves standard-template whole-conversation AUC without demonstrating useful early warning. All 30 fits retain weights and per-turn predictions, independently replayed by `eval.verify_training_length_check`. These are exploratory comparisons on reused tests, not a validation-selected final model. See section 5 of
 `FINAL_REPORT.md`.
 
 The earlier `outputs/investigation/preask_divergence_audit.json` is retained as a
@@ -88,11 +88,16 @@ install with `pip install -e ".[report]"` if not using the bundled artifact runt
 - `outputs/final-audit/`: current paired examples, offline probe predictions,
   label-shuffle controls, descriptive uncertainty, source snapshot, input hashes
   and independently verified deterministic refits.
-- `eval/training_length_check.py` / `outputs/training-length-check/`: the GRU and
+- `eval/training_length_check.py` / `outputs/training-length-verified/`: the GRU and
   its ablations/controls refit from saved features with more optimizer updates.
   The 30-update refit is checked against the saved predictions first. Run it with
   `python -m eval.training_length_check --out outputs/NEW-CHECK` (about 7 minutes
-  on CPU); it never overwrites an existing folder.
+  on CPU); it never overwrites an existing folder. Verify a new run with
+  `python -m eval.verify_training_length_check --check outputs/NEW-CHECK`.
+  Each fit saves `model.pt`, `predictions.npz`, `metrics.json`, `summary.json` and
+  `fit.json`. Run-level hashes, source snapshot, runtime lock and verification
+  tie the report to completed fits. Sisvanth's original summary-only
+  `outputs/training-length-check/` is preserved separately.
 
 The completed results in `outputs/corrected-mvp/` and `outputs/investigation/`
 remain immutable through the code refactor. Their source snapshots describe the
@@ -119,6 +124,8 @@ From the repository root, using the ML environment:
 python -m eval.final_audit --out outputs/NEW-AUDIT
 python -m eval.audit_uncertainty --audit outputs/NEW-AUDIT
 python -m eval.verify_outputs outputs/corrected-mvp outputs/investigation
+python -m eval.verify_final_audit
+python -m eval.verify_training_length_check
 ```
 
 The new probes fit on training pairs only. Their pre-ask cutoff is selected using

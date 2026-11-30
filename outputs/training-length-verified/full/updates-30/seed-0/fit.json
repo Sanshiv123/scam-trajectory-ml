@@ -1,0 +1,9 @@
+{
+  "seed": 0,
+  "updates": 30,
+  "hidden_dim": 64,
+  "learning_rate": 0.01,
+  "options": {},
+  "condition": "synthetic",
+  "threshold_target": 0.05
+}

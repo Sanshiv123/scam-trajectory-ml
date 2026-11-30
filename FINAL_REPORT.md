@@ -1,6 +1,6 @@
 # Emotional Trajectory Detection of Social Engineering
 
-## Final project report | November 29, 2026
+## Final project report | November 30, 2026
 
 Team 6: Rahul Ajith Kumar, Sanchusri Kavitha Babu, Sisvanthkumar Sathivadivel
 
@@ -12,7 +12,7 @@ Can a model of turn-by-turn emotion provide earlier warning of a harmful request
 
 The revised emotion GRU achieves standard-test AUC 0.557 and early recall 0.0% at a target 5% operating point; observed test FPR is 8.9%. This setup does not demonstrate useful early warning. The final audit finds exploitable pre-ask information, largely localized to a deliberately class-specific authority/verification template contrast. It cannot establish that this information generalizes beyond template wording.
 
-A training-length check (section 5) shows that this reported GRU is undertrained: with 30 full-batch updates it reaches only 0.536 AUC on its own training data. Trained for 300 updates with nothing else changed, its standard-test AUC rises to 0.764, yet early recall stays at 0.6% and unseen-pattern AUC falls to 0.385. The early-warning failure therefore does not come from underfitting. It follows from the training labels and from how little separates a scam from its twin before the ask.
+A training-length check (section 5) shows insufficient training fit in the original configuration: with 30 full-batch updates it reaches only 0.536 AUC on its own training data. With 300 updates and the same data, architecture and optimizer settings, its standard-test AUC rises to 0.762, yet early recall stays at 1.7% and unseen-pattern AUC falls to 0.394. Longer training improves whole-conversation ranking without materially rescuing early recall in these tested settings. This comparison does not isolate why early warning remains weak; supervision, feature limitations and template design remain plausible contributors.
 
 ## 2. From the MVP to the investigation
 
@@ -44,7 +44,7 @@ AUC measures whole-conversation ranking, not early alerts. A correct empirical v
 
 The delayed-ask early-recall increase is accompanied by an even larger legitimate-twin false-alarm rate. We therefore treat it as failure to transfer calibration/timing, not successful robustness. These conversations add neutral setup and delay the ask; they are not validated subtle or adaptive evasion.
 
-Part of that failure reflects undertraining. With 300 updates (section 5) the delayed-ask false-alarm rate falls to 6.1% and early recall to 6.1%, so the longer-trained GRU still gives no useful early warning there. The same longer training does not help on unseen scam patterns: AUC 0.385 for the unseen pattern and 0.467 with both pattern and style held out.
+Part of that failure reflects undertraining. With 300 updates (section 5) the delayed-ask false-alarm rate falls to 3.9% and early recall to 5.0%, so the longer-trained GRU still gives no useful early warning there. The same longer training does not help on unseen scam patterns: AUC 0.394 for the unseen pattern and 0.466 with both pattern and style held out.
 
 | Training / control | Standard AUC | Early recall |
 | --- | --- | --- |
@@ -71,36 +71,36 @@ Paired bootstrap differences from the checkpoint are conditional on seed-0 fits 
 
 The prior draft incorrectly described a large position-only Enron FPR spike; the saved rebuilt results show 0.0%, and that historical claim is excluded here. Low FPR on presumed-legitimate text does not establish recall on real scams. The full-transcript style probe reaches AUC 1.000, a warning that high template classification scores need not reflect generalizable manipulation detection.
 
-## 5. Why early warning fails: training length and labels
+## 5. Training length, early warning and supervision
 
-The GRU is trained full-batch, so the 30 configured epochs are 30 optimizer updates. To test whether that is enough, we refit the synthetic-condition GRU from the saved frozen emotion features with more updates and changed nothing else: same data, labels, architecture, learning rate, seeds and validation-only threshold calibration. The 30-update refits reproduce the saved predictions (largest per-turn difference 1.8e-06) and every saved metric, so the comparison starts from the reported model.
+The GRU is trained full-batch, so the 30 configured epochs are 30 optimizer updates. To test whether that is enough, we refit the synthetic-condition GRU from the saved frozen emotion features at four update counts, holding data, labels, architecture, learning rate, seeds and validation-only calibration fixed. Runtime versions are recorded in the new manifest; numerical reproduction is checked explicitly. The 30-update refits reproduce the saved predictions (largest per-turn difference 0.0e+00) within float32 tolerance. All 30 new fits retain weights, per-turn predictions and full metrics; independent replay verifies the weights reproduce predictions and that predictions reproduce the report.
 
 | Updates | Train AUC | Standard AUC | Pre-ask AUC | Early recall | Test FPR | Unseen-pattern AUC | Enron FPR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 30 | 0.536 | 0.557 | 0.498 | 0.0% | 8.9% | 0.513 | 0.3% |
-| 100 | 0.858 | 0.703 | 0.479 | 0.6% | 3.9% | 0.412 | 5.7% |
-| 300 | 0.975 | 0.764 | 0.463 | 0.6% | 5.0% | 0.385 | 9.2% |
-| 1000 | 0.995 | 0.787 | 0.451 | 1.7% | 4.4% | 0.405 | 8.3% |
+| 100 | 0.859 | 0.707 | 0.478 | 0.6% | 4.4% | 0.413 | 5.3% |
+| 300 | 0.939 | 0.762 | 0.471 | 1.7% | 6.7% | 0.394 | 14.5% |
+| 1000 | 0.998 | 0.782 | 0.450 | 1.1% | 6.1% | 0.390 | 11.2% |
 
 Means over seeds 0, 1 and 2 at the 5% target. Train AUC is on the 240 synthetic training conversations. Pre-ask AUC scores each scam and its twin using only turns before the scam's ask; it uses the known ask position, so it is an offline diagnostic.
 
-At 30 updates the GRU has not fit its own training data, so its near-chance standard-test AUC mostly reflects underfitting, not a property of emotion trajectories. Longer training raises whole-conversation AUC, but the pre-ask AUC stays at or below 0.5 and early recall stays near zero. The extra fit does not carry over to the unseen scam pattern, and false alarms on real Enron email rise. Better training therefore helps the GRU recognize a scam after the ask in familiar templates, not before it.
+At 30 updates the GRU has not fit its own training data, which makes its near-chance standard-test AUC insufficient evidence about the value of emotion trajectories. Longer training raises whole-conversation AUC, but the pre-ask AUC stays at or below 0.5 and early recall stays near zero. The extra fit does not carry over to the unseen scam pattern, and false alarms on real Enron email rise. These exploratory comparisons support better whole-transcript ranking on familiar templates, without demonstrating useful early warning or transfer to unseen patterns. The tested update counts were inspected on existing tests; they are not a validation-selected operating model or a fresh confirmatory result.
 
 | GRU variant | Standard AUC | Early recall | Test FPR | Pre-ask AUC |
 | --- | --- | --- | --- | --- |
-| Full GRU | 0.764 | 0.6% | 5.0% | 0.463 |
-| No delta | 0.722 | 2.2% | 7.2% | 0.470 |
-| No speaker | 0.738 | 0.6% | 3.9% | 0.437 |
-| Emotion only | 0.721 | 2.8% | 5.6% | 0.466 |
-| Delta + speaker | 0.693 | 2.8% | 7.8% | 0.462 |
-| Shuffled observed history | 0.739 | 1.7% | 6.1% | 0.477 |
-| Soft pre-ask training labels | 0.743 | 1.7% | 6.1% | 0.497 |
+| Full GRU | 0.762 | 1.7% | 6.7% | 0.471 |
+| No delta | 0.692 | 2.8% | 6.7% | 0.486 |
+| No speaker | 0.757 | 0.0% | 2.8% | 0.443 |
+| Emotion only | 0.724 | 1.7% | 3.9% | 0.476 |
+| Delta + speaker | 0.698 | 2.8% | 7.8% | 0.460 |
+| Shuffled observed history | 0.722 | 3.3% | 7.8% | 0.485 |
+| Soft pre-ask training labels | 0.742 | 2.8% | 7.2% | 0.498 |
 
-All variants refit with 300 updates, seeds 0, 1 and 2. Removing feature groups, shuffling observed history or softening pre-ask labels gives standard AUC between 0.693 and 0.743, against 0.764 for the full GRU, and no variant exceeds 2.8% early recall. Turn order and deltas may add a little whole-conversation ranking, but none of these changes produces useful early warning. The shuffled-history control trains on one label per shuffled prefix, so its training differs from the full GRU in more than turn order.
+All variants refit with 300 updates, seeds 0, 1 and 2. Removing feature groups, shuffling observed history or softening pre-ask labels gives standard AUC between 0.692 and 0.757, against 0.762 for the full GRU, and no variant exceeds 3.3% early recall. These seed means are descriptive comparisons, without paired uncertainty for the differences; they do not establish a causal benefit of turn order or deltas. No tested variant demonstrates useful early warning. The shuffled-history control trains on one label per shuffled prefix, so its training differs from the full GRU in more than turn order.
 
-Three properties of the benchmark explain the result. First, the training labels mark every turn before the ask as legitimate, for scams and twins alike, so every scorer is trained not to alert before the ask; early recall near zero is close to built in. The soft-label variant only relaxes this for urgency and authority turns. Second, before the ask a scam and its twin differ in a meaningful way at only one turn, the authority turn two turns before the ask. The urgency turns come from the same phrase bank for both classes, and every other pre-ask turn is identical. Third, every turn after the ask is word-for-word identical in the scam and its twin but labeled scam in one and legitimate in the other.
+Three benchmark properties motivate possible explanations; this study does not causally isolate them. First, the training labels mark every turn before the ask as legitimate, for scams and twins alike, which discourages pre-ask alerts but does not mathematically force zero early recall. The soft-label variant only relaxes this for urgency and authority turns. Second, before the ask a scam and its twin use different class-specific phrase banks at the authority turn two turns before the ask. Whether these contrasts convey independently valid warning information remains unverified. The urgency turns come from the same phrase bank for both classes, and other pre-ask turns are identical within each pair; urgency wording can differ because the shared bank is sampled independently. Third, every turn after the ask is word-for-word identical in the scam and its twin but labeled scam in one and legitimate in the other.
 
-The third property matters most for scorers that see one turn at a time. They receive identical text with opposite labels, which they cannot learn from, and this likely explains why the isolated-message baseline scores below chance (standard AUC 0.448). A fairer next design would label turns by what is observable at that point, and would give scams and twins pre-ask turns that differ in validated, independently written ways.
+The third property matters most for scorers that see one turn at a time. They receive identical text with opposite labels, which cannot be distinguished by isolated text alone. This ambiguity is a possible contributor to weak isolated-message performance, not a demonstrated explanation of its below-chance ranking (standard AUC 0.448). A useful next design would separately annotate observable warning cues and eventual scam outcomes, and would give scams and twins pre-ask turns that differ in validated, independently written ways.
 
 ## 6. Following the November 16 feedback
 
@@ -169,9 +169,9 @@ The audit establishes that pre-ask differences exist and are learnable in this b
 
 ## 8. Learning, limitations and next steps
 
-The project changed from seeking a higher GRU score to investigating when an early-warning comparison is trustworthy. Corrections to calibration changed the interpretation of results; matched controls exposed weak emotion-based separation; delayed asks exposed threshold-transfer failure; the final audit localized remaining pre-ask information without pretending to validate its semantics. A late training-length check showed that the reported GRU was undertrained, which changed how its near-chance score should be read but not the early-warning conclusion.
+Calibration corrections, paired controls and delayed-ask failures changed how we interpreted the model. Prefix diagnostics localized information without establishing semantic validity. The training sweep shows why a weakly fit baseline cannot support a broad negative claim about emotion trajectories. Our rerun exactly reproduces the original 30-update predictions, but longer fits differ numerically from the earlier summary-only run. We report the new saved fits, without pooling runs or attributing differences to a proven cause; identical seeds do not guarantee identical long-training results across runtimes.
 
-No stronger GRU performance, real-LLM generalization, or real-world scam detection is claimed. Frozen DistilBERT uses token-mean embeddings and a logistic classifier; its prefix version averages observed turn embeddings. It is not a fine-tuned transcript model. Raw text itself is not a content-free style feature, and a high text AUC alone does not prove a shortcut.
+Longer training improves standard-template whole-transcript AUC in this exploratory sweep. Useful early warning, real-LLM generalization and real-world scam detection remain unestablished. Frozen DistilBERT uses token-mean embeddings and a logistic classifier; its prefix version averages observed turn embeddings. It is not a fine-tuned transcript model. Raw text itself is not a content-free style feature, and a high text AUC alone does not prove a shortcut.
 
 The dataset is a small controlled template benchmark, with no independent real-scam test and no completed human realism audit. Provided Enron/ESConv/AnnoMI negatives are presumed legitimate; original threading and labels were not independently verified. Exact deduplication cannot exclude related threads or semantic duplicates. The same test sets were reused for exploratory diagnosis, and pair-level intervals do not account for dependence among shared template families.
 
@@ -187,9 +187,10 @@ Historical model artifacts are preserved in outputs/corrected-mvp and outputs/in
 | python -m eval.verify_outputs outputs/corrected-mvp outputs/investigation | Recompute historical metrics |
 | python -m eval.final_audit --out outputs/NEW-AUDIT | New paired-prefix diagnostics; existing directories protected |
 | python -m eval.audit_uncertainty --audit outputs/NEW-AUDIT | Bootstrap the new saved probe predictions |
-| python -m eval.training_length_check --out outputs/NEW-CHECK | Refit the GRU and its variants with more updates |
+| python -m eval.training_length_check --out outputs/NEW-CHECK | Refit and save weights, predictions and metrics for all 30 fits |
+| python -m eval.verify_training_length_check | Reload all weights; replay predictions and recompute metrics |
 | python -m reporting.final_report | Generate FINAL_REPORT.md and final PDF from saved evidence |
 
-Audit files: paired_examples.json (paired text, phase and model outcomes), prefix_probes.json (every diagnostic prediction), label_permutation_control.json (100 shuffled-label controls), paired_uncertainty.json, and manifest.json (input/source hashes). Training-length files: outputs/training-length-check/summary.json (per-seed metrics for every update count and variant) and manifest.json (input/source hashes). Reporting is reproducible and separate from training. The recorded demo is a separate submission artifact, to be prepared after this work.
+Audit files: paired_examples.json (paired text, phase and model outcomes), prefix_probes.json (every diagnostic prediction), label_permutation_control.json (100 shuffled-label controls), paired_uncertainty.json, and manifest.json (input/source hashes). Verified training-length evidence: outputs/training-length-verified/ contains per-fit model.pt, predictions.npz, metrics.json and fit.json, plus aggregate summary.json, source.zip, runtime lock, input/source hashes and verification.json. Sisvanth's earlier summary-only outputs/training-length-check/ remains preserved separately. Reporting is reproducible and separate from training. The recorded demo is a separate submission artifact, to be prepared after this work.
 
 Pretrained models used in the existing runs: j-hartmann/emotion-english-distilroberta-base and distilbert/distilbert-base-uncased. Exact revisions and token limits are recorded in outputs/investigation/manifest.json. The run source archives and repository history provide the methodological provenance; no unsupported historical performance figures are reused.

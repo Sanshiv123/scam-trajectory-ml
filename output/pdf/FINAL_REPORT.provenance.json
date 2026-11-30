@@ -1,14 +1,15 @@
 {
   "inputs": {
-    "/home/claude/sanshiv123/scam-trajectory-ml/reporting/final_report.py": "3be76da574cf1063c4611485cc0b80ce303eb069037c580841ecc71353d780b7",
+    "reporting/final_report.py": "9eae651c2fe98c1293ee9855b839d279e1426ffbf358cf0c81849d5033834442",
     "outputs/final-audit/manifest.json": "5cc1c8894b2e000bed87e182ad2dcf6fc2ed21980ec09929558845d0de853544",
     "outputs/final-audit/prefix_probes.json": "99e00b13e0e1c053ce109e56b93251594354412ac1520f24d8827644a26e0829",
     "outputs/final-audit/paired_uncertainty.json": "8267ad425503963ffe434c8e99a45f85fab6f7ce79348f57557fdc748a9508e6",
     "outputs/final-audit/paired_examples.json": "1fefd48f9d602792cfa36d027426a32c749854fa1b9086d4abc68586df006bc3",
     "outputs/final-audit/label_permutation_control.json": "48c67ec5a2520aed5e8d9ff0e9166b302a46dcb1ccc0e77b65412c53ede216c4",
-    "outputs/training-length-check/summary.json": "b4a32729af1661c586ba19dc48f180df08c13d0115a5912ab9d50d52c53a475e",
-    "outputs/training-length-check/manifest.json": "8b4404a223bec8995c29303a9c305412cdfd6fe904172d17760d0c5f27ee9dda"
+    "outputs/training-length-verified/summary.json": "820b85e84909502f971cfee162843e4d85d345f6586a269d210fd60063de9695",
+    "outputs/training-length-verified/manifest.json": "c7bf3e70b1590970a678516154a4cc770afb669638b130e2c91165a105fa61df",
+    "outputs/training-length-verified/verification.json": "c41adc9ac026a93b38e2dc009eb62c9b7e57417b121b3a01c37d365af3ecf4c3"
   },
-  "pdf_sha256": "febf1824918be83ddfd175070c78b7bf63fe973e703944fd7b4ac4ba8478dab4",
-  "markdown_sha256": "70bfe5cb1f5c892ca79bd1fa431a0327c0ca00c3c3b0d870f67445fd9e171edd"
+  "pdf_sha256": "c839574ee52ef333ca4dd4dfbdd083125681b131006198ebd212ac55620e44ed",
+  "markdown_sha256": "1baa0c78e8d4fc73aa013846042ef357a144756d232adf9313dbb472d726b56b"
 }

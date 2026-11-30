@@ -19,6 +19,7 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
+import zipfile
 
 import numpy as np
 import torch
@@ -100,10 +101,24 @@ def mean_of(rows):
     return float(np.mean(rows))
 
 
+def persist_fit(folder, model, data, feats, scores, metadata):
+    """Save the fitted state and raw evidence before advancing to the next fit."""
+    folder.mkdir(parents=True, exist_ok=False)
+    torch.save(model.net.state_dict(), folder / "model.pt")
+    np.savez_compressed(folder / "predictions.npz", **{str(k): v for k, v in scores.items()})
+    by = {s: [c for c in data if c.split == s] for s in sorted({c.split for c in data})}
+    metrics, _ = full_report(by, scores, lambda c, f: f, 0.05)
+    dump(folder / "metrics.json", metrics)
+    dump(folder / "fit.json", metadata)
+    summary = summarize(data, scores)
+    dump(folder / "summary.json", summary)
+    return summary
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--run", type=Path, default=Path("outputs/investigation"))
-    p.add_argument("--out", type=Path, default=Path("outputs/training-length-check"))
+    p.add_argument("--out", type=Path, default=Path("outputs/training-length-verified"))
     p.add_argument("--updates", type=int, nargs="+", default=[30, 100, 300, 1000])
     p.add_argument("--ablation-updates", type=int, default=300)
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
@@ -113,6 +128,12 @@ def main():
         raise FileExistsError("Outputs are immutable; choose a fresh --out")
     if not (args.run / "COMPLETE").exists():
         raise ValueError("A completed investigation run is required")
+    if any(u < 1 for u in args.updates) or args.ablation_updates < 1 or args.threads < 1:
+        raise ValueError("Updates and threads must be positive")
+    if len(set(args.updates)) != len(args.updates) or len(set(args.seeds)) != len(args.seeds):
+        raise ValueError("Duplicate updates/seeds would overwrite evidence")
+    args.out.mkdir(parents=True)
+    dump(args.out / "run_state.json", {"stage": "running", "arguments": vars(args) | {"run": str(args.run), "out": str(args.out)}})
 
     torch.set_num_threads(args.threads)
     torch.use_deterministic_algorithms(True)
@@ -121,6 +142,10 @@ def main():
     # which the reproduction check below confirms.
     lr = config.get("learning_rate", RunConfig.learning_rate)
     hidden = config.get("hidden_dim", RunConfig.hidden_dim)
+
+    def fit_metadata(seed, updates, options=None):
+        return dict(seed=seed, updates=updates, hidden_dim=hidden, learning_rate=lr,
+                    options=options or {}, condition="synthetic", threshold_target=0.05)
 
     data = [Conversation(**c) for c in json.loads((args.run / "dataset.json").read_text("utf-8"))]
     with np.load(args.run / "frozen_emotion_features.npz") as z:
@@ -150,7 +175,9 @@ def main():
         rows = {}
         for seed in args.seeds:
             model = fit_gru(train, feats, seed, updates, hidden_dim=hidden, lr=lr)
-            rows[str(seed)] = summarize(data, scored(model))
+            scores = scored(model)
+            rows[str(seed)] = persist_fit(args.out / "full" / f"updates-{updates}" / f"seed-{seed}",
+                model, data, feats, scores, fit_metadata(seed, updates))
             print(f"full GRU, {updates} updates, seed {seed}", flush=True)
         full_gru[str(updates)] = dict(seeds=rows, mean=mean_of(list(rows.values())))
 
@@ -170,11 +197,11 @@ def main():
                 shuffled=options.get("shuffled", False),
                 seed=seed,
             )
-            rows[str(seed)] = summarize(data, scores)
+            rows[str(seed)] = persist_fit(args.out / "variants" / name / f"seed-{seed}",
+                model, data, feats, scores, fit_metadata(seed, args.ablation_updates, options))
             print(f"{name}, {args.ablation_updates} updates, seed {seed}", flush=True)
         long[name] = dict(seeds=rows, mean=mean_of(list(rows.values())))
 
-    args.out.mkdir(parents=True)
     dump(
         args.out / "summary.json",
         dict(
@@ -224,6 +251,10 @@ def main():
         subprocess.check_output([sys.executable, "-m", "pip", "freeze"], text=True),
         encoding="utf-8",
     )
+    with zipfile.ZipFile(args.out / "source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        for source in sources:
+            archive.write(source, source.as_posix())
+    dump(args.out / "run_state.json", {"stage": "completed", "model_fits": len(args.seeds) * (len(args.updates) + len(variants))})
     (args.out / "COMPLETE").write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
     print(f"COMPLETE: {args.out}")
 

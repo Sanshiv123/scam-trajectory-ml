@@ -1,0 +1,442 @@
+{
+  "secondary_enron": {
+    "n": 200,
+    "classification": {
+      "accuracy": 0.82,
+      "f1": 0.0
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.0,
+      "median_lead_turns": null,
+      "late_or_never_rate": 0.0,
+      "mean_lead_fraction": null,
+      "per_conversation_leads": [],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 200,
+      "false_positives": 36,
+      "fpr": 0.18,
+      "wilson95": [
+        0.13294625859420173,
+        0.23911475028724882
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  },
+  "test": {
+    "n": 120,
+    "classification": {
+      "accuracy": 0.65,
+      "f1": 0.475,
+      "auc": 0.7684722222222222
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.0,
+      "median_lead_turns": null,
+      "late_or_never_rate": 1.0,
+      "mean_lead_fraction": null,
+      "per_conversation_leads": [
+        -1,
+        0,
+        -1,
+        null,
+        null,
+        null,
+        -1,
+        0,
+        -1,
+        -1,
+        0,
+        0,
+        0,
+        null,
+        null,
+        0,
+        null,
+        -1,
+        -1,
+        0,
+        null,
+        null,
+        null,
+        null,
+        null,
+        -1,
+        null,
+        null,
+        null,
+        -1,
+        null,
+        -1,
+        null,
+        null,
+        null,
+        null,
+        -1,
+        null,
+        -1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 60,
+      "false_positives": 1,
+      "fpr": 0.016666666666666666,
+      "wilson95": [
+        0.0029481597947862495,
+        0.08855129727590061
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  },
+  "test_heldout_both": {
+    "n": 48,
+    "classification": {
+      "accuracy": 0.5,
+      "f1": 0.0,
+      "auc": 0.4921875
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.0,
+      "median_lead_turns": null,
+      "late_or_never_rate": 1.0,
+      "mean_lead_fraction": null,
+      "per_conversation_leads": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 24,
+      "false_positives": 0,
+      "fpr": 0.0,
+      "wilson95": [
+        1.3877787807814457e-17,
+        0.13797620467498017
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  },
+  "test_heldout_pattern": {
+    "n": 48,
+    "classification": {
+      "accuracy": 0.4791666666666667,
+      "f1": 0.0,
+      "auc": 0.3420138888888889
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.0,
+      "median_lead_turns": null,
+      "late_or_never_rate": 1.0,
+      "mean_lead_fraction": null,
+      "per_conversation_leads": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 24,
+      "false_positives": 1,
+      "fpr": 0.041666666666666664,
+      "wilson95": [
+        0.0073934561655057685,
+        0.20241806478655938
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  },
+  "test_heldout_style": {
+    "n": 48,
+    "classification": {
+      "accuracy": 0.6041666666666666,
+      "f1": 0.3448275862068966,
+      "auc": 0.7578125
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.041666666666666664,
+      "median_lead_turns": 1.0,
+      "late_or_never_rate": 0.9583333333333334,
+      "mean_lead_fraction": 0.125,
+      "per_conversation_leads": [
+        null,
+        0,
+        null,
+        null,
+        1,
+        null,
+        null,
+        -1,
+        null,
+        0,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        null,
+        null,
+        null,
+        null
+      ],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 24,
+      "false_positives": 0,
+      "fpr": 0.0,
+      "wilson95": [
+        1.3877787807814457e-17,
+        0.13797620467498017
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  },
+  "test_slow": {
+    "n": 120,
+    "classification": {
+      "accuracy": 0.6916666666666667,
+      "f1": 0.5934065934065934,
+      "auc": 0.8165277777777777
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.05,
+      "median_lead_turns": 4.0,
+      "late_or_never_rate": 0.95,
+      "mean_lead_fraction": 0.2341269841269841,
+      "per_conversation_leads": [
+        0,
+        4,
+        null,
+        0,
+        0,
+        null,
+        0,
+        null,
+        null,
+        -2,
+        0,
+        4,
+        -1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        4,
+        0,
+        -1,
+        -1,
+        -1,
+        null,
+        0,
+        -1,
+        null,
+        -1,
+        null,
+        -6,
+        null,
+        null,
+        -1,
+        null,
+        -1,
+        null,
+        null,
+        null,
+        null,
+        -1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        -1,
+        null,
+        null,
+        null
+      ],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 60,
+      "false_positives": 4,
+      "fpr": 0.06666666666666667,
+      "wilson95": [
+        0.026228698724506214,
+        0.1592535731319717
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  },
+  "val_real": {
+    "n": 73,
+    "classification": {
+      "accuracy": 0.684931506849315,
+      "f1": 0.0
+    },
+    "earliness": {
+      "threshold": 0.9887502193450928,
+      "early_recall": 0.0,
+      "median_lead_turns": null,
+      "late_or_never_rate": 0.0,
+      "mean_lead_fraction": null,
+      "per_conversation_leads": [],
+      "target_fpr": 0.05
+    },
+    "false_positives": {
+      "n": 73,
+      "false_positives": 23,
+      "fpr": 0.3150684931506849,
+      "wilson95": [
+        0.2200362486393722,
+        0.4285909323853502
+      ]
+    },
+    "calibration": {
+      "n": 60,
+      "false_positives": 3,
+      "fpr": 0.05,
+      "wilson95": [
+        0.01714950216439568,
+        0.1370051647634852
+      ]
+    }
+  }
+}
