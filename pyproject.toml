@@ -8,10 +8,10 @@ version = "0.2.0"
 description = "Controlled experiments in conversational social-engineering early detection"
 requires-python = ">=3.12"
 dependencies = [
-  "numpy>=1.24",
+  "numpy==2.5.4",  # match the verified run locks
   "scikit-learn==1.9.1",  # pinned to match outputs/*/requirements-lock.txt (saved pickled models)
   "matplotlib>=3.7",
-  "torch>=2.0",
+  "torch==2.15.0",  # match the verified runs; CPU index selects the +cpu build
   "transformers==4.57.1",
 ]
 
