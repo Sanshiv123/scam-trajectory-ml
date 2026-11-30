@@ -1,0 +1,35 @@
+{
+  "created_utc": "2026-11-30T03:23:45.401603+00:00",
+  "git_head": "0df7134b03fbdf7f98df658ba1435b422bc73bb8",
+  "python": "3.13.18",
+  "torch": "2.15.0+cu132",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "updates": [
+    30,
+    100,
+    300,
+    1000
+  ],
+  "ablation_updates": 300,
+  "learning_rate": 0.01,
+  "hidden_dim": 64,
+  "input_hashes": {
+    "outputs/investigation/dataset.json": "9daa2fb40cdb76c70403ce1b33297afa2f28968604f3bfe6219f3376cca271ae",
+    "outputs/investigation/frozen_emotion_features.npz": "27cf922d6937b00b63445dcd22c69073aac802acbc6e4f0e7fef0b685ab8d7ff",
+    "outputs/investigation/manifest.json": "dd9150bd65b74805401dbd30122148c633268a698c32c13ad36647ec17e48338",
+    "outputs/investigation/synthetic/gru/seed-0/predictions.npz": "e0cd6b80e8b4f0693818089f3f20e146995730d1ca9cc4766a462db2c1aae0cd",
+    "outputs/investigation/synthetic/gru/seed-1/predictions.npz": "cd7c3ea1220444fabb2caa78c0a3a75b884d2d2df243c3822cbccc8a08c28cff",
+    "outputs/investigation/synthetic/gru/seed-2/predictions.npz": "2694cac656e68b9f916369ac94d457c192bc41d700accf2c259d52c12eac7aab"
+  },
+  "source_hashes": {
+    "eval/training_length_check.py": "665862417cf372bf3a547720fbb13238a301dccf81e0283bd79f6112344cc4c1",
+    "eval/evaluate.py": "b41485dd35d1856e897ebfc8681783e9b5fd4236e9deb55f33403b83b431c257",
+    "experiments/training.py": "265e04583c66d563b8cef3a429bc2614e2e1e60cb8da8fade389eae15e7e5b49",
+    "models/trajectory_model.py": "6f23a41e00523a230e477febe9961cb1b66e7c4103e3b70ccddec6e3a4a13025",
+    "data/labels.py": "95938e925ee368445a0d74740a944bfdfc2b888a9fd3b67c4aaeaa12e92a58a4"
+  }
+}

@@ -1,12 +1,14 @@
 {
   "inputs": {
-    "C:\\Users\\rahul\\OneDrive\\Desktop\\scam-trajectory-ml\\reporting\\final_report.py": "db95f294c2bd19de4a44585cfe5e7814ce153c3f8000c47fb4be71609c47d4d4",
-    "outputs\\final-audit\\manifest.json": "5cc1c8894b2e000bed87e182ad2dcf6fc2ed21980ec09929558845d0de853544",
-    "outputs\\final-audit\\prefix_probes.json": "99e00b13e0e1c053ce109e56b93251594354412ac1520f24d8827644a26e0829",
-    "outputs\\final-audit\\paired_uncertainty.json": "8267ad425503963ffe434c8e99a45f85fab6f7ce79348f57557fdc748a9508e6",
-    "outputs\\final-audit\\paired_examples.json": "1fefd48f9d602792cfa36d027426a32c749854fa1b9086d4abc68586df006bc3",
-    "outputs\\final-audit\\label_permutation_control.json": "48c67ec5a2520aed5e8d9ff0e9166b302a46dcb1ccc0e77b65412c53ede216c4"
+    "/home/claude/sanshiv123/scam-trajectory-ml/reporting/final_report.py": "3be76da574cf1063c4611485cc0b80ce303eb069037c580841ecc71353d780b7",
+    "outputs/final-audit/manifest.json": "5cc1c8894b2e000bed87e182ad2dcf6fc2ed21980ec09929558845d0de853544",
+    "outputs/final-audit/prefix_probes.json": "99e00b13e0e1c053ce109e56b93251594354412ac1520f24d8827644a26e0829",
+    "outputs/final-audit/paired_uncertainty.json": "8267ad425503963ffe434c8e99a45f85fab6f7ce79348f57557fdc748a9508e6",
+    "outputs/final-audit/paired_examples.json": "1fefd48f9d602792cfa36d027426a32c749854fa1b9086d4abc68586df006bc3",
+    "outputs/final-audit/label_permutation_control.json": "48c67ec5a2520aed5e8d9ff0e9166b302a46dcb1ccc0e77b65412c53ede216c4",
+    "outputs/training-length-check/summary.json": "b4a32729af1661c586ba19dc48f180df08c13d0115a5912ab9d50d52c53a475e",
+    "outputs/training-length-check/manifest.json": "8b4404a223bec8995c29303a9c305412cdfd6fe904172d17760d0c5f27ee9dda"
   },
-  "pdf_sha256": "345908a57ee14c7633420410fa413e476a7a6e479403b067b118f4dbe33bf862",
-  "markdown_sha256": "012be443a2772b98aad4b7b7e52fbe151257a4ad1c71f571446e7de1234a058a"
+  "pdf_sha256": "febf1824918be83ddfd175070c78b7bf63fe973e703944fd7b4ac4ba8478dab4",
+  "markdown_sha256": "70bfe5cb1f5c892ca79bd1fa431a0327c0ca00c3c3b0d870f67445fd9e171edd"
 }

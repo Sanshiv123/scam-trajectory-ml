@@ -2,9 +2,9 @@
 
 Team 6: Sanchusri Kavitha Babu, Rahul Ajith Kumar, Sisvanthkumar Sathivadivel.
 
-This branch rebuilds the investigation checkpoint from the original October MVP
-(commit 67cddb6 on main). Every new result comes from the code and artifacts in
-this branch. The previous investigation branch is not merged.
+This repository holds the final project: the original October MVP (commit 67cddb6),
+the rebuilt investigation, and the final audit. Every reported result comes from the
+code and saved artifacts here.
 
 Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current scientific assessment
 and [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. The model's weak results
@@ -17,13 +17,21 @@ seeds, tests authority/urgency removal and identical openings, and runs 100
 training-label shuffles. It does not infer semantic meaning from string inequality.
 Independent human intent/realism validation remains uncompleted and is not claimed.
 
+The GRU trains full-batch, so each configured epoch is one optimizer update. The
+training-length check in `outputs/training-length-check/` refits it from the saved
+features with 30 to 1000 updates. The reported 30-update GRU underfits; longer
+training raises whole-conversation AUC but not early warning. See section 5 of
+`FINAL_REPORT.md`.
+
 The earlier `outputs/investigation/preask_divergence_audit.json` is retained as a
 historical lexical-difference artifact. Its `content_difference` field name was
 overstated; use the corrected interpretation and new final-audit evidence instead.
 
 ## Setup and commands
 
-Use Python 3.12 and an isolated environment. On Windows PowerShell:
+Use Python 3.12 or newer and an isolated environment. The commands below are for
+Windows PowerShell; on macOS or Linux use `.venv/bin/python` instead. The extra
+PyTorch index only selects the smaller CPU build and can be dropped.
 
 ```powershell
 python -m venv .venv
@@ -40,7 +48,8 @@ or generated LLM conversations are required. Model/text features are cached in
 versions use a completed run's `requirements-lock.txt` with the CPU index above.
 Model revisions, truncation settings and source hashes are saved in manifest.json.
 
-Default runs use seeds 0, 1 and 2 and 30 epochs. `--seeds`, `--epochs`, and
+Default runs use seeds 0, 1 and 2 and 30 epochs. GRU training is full-batch, so
+30 epochs are 30 optimizer updates (see the training-length check). `--seeds`, `--epochs`, and
 `--threads` configure runs, and their values are saved. `--prepare-only` downloads
 models and caches features without training. `--skip-text` omits frozen DistilBERT
 references (it still runs TF-IDF). Completed run folders contain `COMPLETE` and
@@ -54,7 +63,7 @@ settings. CLI overrides are validated and saved after resolution. `--dry-run`
 prints the configuration and destination without loading models or writing files.
 
 The editable install also provides `scam-trajectory`, `scam-trajectory-verify`,
-and `scam-trajectory-report` commands. Work from the repository checkout, where the
+`scam-trajectory-report` and `scam-trajectory-final-report` commands. Work from the repository checkout, where the
 versioned configs and external data live. Reporting dependencies are optional;
 install with `pip install -e ".[report]"` if not using the bundled artifact runtime.
 
@@ -79,6 +88,11 @@ install with `pip install -e ".[report]"` if not using the bundled artifact runt
 - `outputs/final-audit/`: current paired examples, offline probe predictions,
   label-shuffle controls, descriptive uncertainty, source snapshot, input hashes
   and independently verified deterministic refits.
+- `eval/training_length_check.py` / `outputs/training-length-check/`: the GRU and
+  its ablations/controls refit from saved features with more optimizer updates.
+  The 30-update refit is checked against the saved predictions first. Run it with
+  `python -m eval.training_length_check --out outputs/NEW-CHECK` (about 7 minutes
+  on CPU); it never overwrites an existing folder.
 
 The completed results in `outputs/corrected-mvp/` and `outputs/investigation/`
 remain immutable through the code refactor. Their source snapshots describe the
