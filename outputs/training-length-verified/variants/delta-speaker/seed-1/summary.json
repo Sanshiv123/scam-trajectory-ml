@@ -1,0 +1,35 @@
+{
+  "train_auc": 0.9713888888888889,
+  "test_preask_auc": 0.45458333333333334,
+  "threshold": 0.9948760271072388,
+  "test": {
+    "auc": 0.7175,
+    "early_recall": 0.05,
+    "fpr": 0.05
+  },
+  "test_heldout_pattern": {
+    "auc": 0.37760416666666663,
+    "early_recall": 0.0,
+    "fpr": 0.08333333333333333
+  },
+  "test_heldout_style": {
+    "auc": 0.6284722222222222,
+    "early_recall": 0.08333333333333333,
+    "fpr": 0.0
+  },
+  "test_heldout_both": {
+    "auc": 0.4166666666666667,
+    "early_recall": 0.08333333333333333,
+    "fpr": 0.08333333333333333
+  },
+  "test_slow": {
+    "auc": 0.7245833333333334,
+    "early_recall": 0.0,
+    "fpr": 0.016666666666666666
+  },
+  "secondary_enron": {
+    "auc": null,
+    "early_recall": null,
+    "fpr": 0.145
+  }
+}

@@ -26,9 +26,21 @@ overstated the finding as a "content difference"; the script and `FINAL_REPORT.m
 now describe it as a text difference only, and the new final audit above is the
 current evidence for this question.
 
+The GRU trains full-batch, so each configured epoch is one optimizer update. The
+verified training-length check in `outputs/training-length-verified/` refits it
+from the saved features with 30 to 1000 updates. The reported 30-update GRU
+underfits (train AUC 0.536); longer training improves standard-template
+whole-conversation AUC without demonstrating useful early warning. All 30 fits
+retain weights and per-turn predictions, independently replayed by
+`eval.verify_training_length_check`. These are exploratory comparisons on
+reused tests, not a validation-selected final model. See Section 7 of
+`FINAL_REPORT.md`.
+
 ## Setup and commands
 
-Use Python 3.12 and an isolated environment. On Windows PowerShell:
+Use Python 3.12 or newer and an isolated environment. The commands below are
+for Windows PowerShell; on macOS or Linux use `.venv/bin/python` instead. The
+extra PyTorch index only selects the smaller CPU build and can be dropped.
 
 ```powershell
 python -m venv .venv
@@ -45,7 +57,9 @@ or generated LLM conversations are required. Model/text features are cached in
 versions use a completed run's `requirements-lock.txt` with the CPU index above.
 Model revisions, truncation settings and source hashes are saved in manifest.json.
 
-Default runs use seeds 0, 1 and 2 and 30 epochs. `--seeds`, `--epochs`, and
+Default runs use seeds 0, 1 and 2 and 30 epochs. GRU training is full-batch,
+so 30 epochs are 30 optimizer updates (see the training-length check).
+`--seeds`, `--epochs`, and
 `--threads` configure runs, and their values are saved. `--prepare-only` downloads
 models and caches features without training. `--skip-text` omits frozen DistilBERT
 references (it still runs TF-IDF). Completed run folders contain `COMPLETE` and
@@ -59,7 +73,7 @@ settings. CLI overrides are validated and saved after resolution. `--dry-run`
 prints the configuration and destination without loading models or writing files.
 
 The editable install also provides `scam-trajectory`, `scam-trajectory-verify`,
-and `scam-trajectory-report` commands. Work from the repository checkout, where the
+`scam-trajectory-report` and `scam-trajectory-final-report` commands. Work from the repository checkout, where the
 versioned configs and external data live. Reporting dependencies are optional;
 install with `pip install -e ".[report]"` if not using the bundled artifact runtime.
 
@@ -84,6 +98,15 @@ install with `pip install -e ".[report]"` if not using the bundled artifact runt
 - `outputs/final-audit/`: current paired examples, offline probe predictions,
   label-shuffle controls, descriptive uncertainty, source snapshot, input hashes
   and independently verified deterministic refits.
+- `eval/training_length_check.py` / `outputs/training-length-verified/`: the GRU
+  and its ablations/controls refit from saved features with more optimizer
+  updates. The 30-update refit is checked against the saved predictions first.
+  Run it with `python -m eval.training_length_check --out outputs/NEW-CHECK`
+  (about 7 minutes on CPU); it never overwrites an existing folder. Verify a
+  new run with `python -m eval.verify_training_length_check --check outputs/NEW-CHECK`.
+  Each fit saves `model.pt`, `predictions.npz`, `metrics.json`, `summary.json`
+  and `fit.json`. Sisvanth's original summary-only `outputs/training-length-check/`
+  is preserved separately.
 
 The completed results in `outputs/corrected-mvp/` and `outputs/investigation/`
 remain immutable through the code refactor. Their source snapshots describe the
@@ -102,7 +125,7 @@ python build_report.py --run outputs/investigation
 Output: `output/pdf/Investigation_Iteration_Checkpoint_Rebuilt.pdf`.
 The full machine-generated tables remain in `outputs/investigation/REPORT.md`.
 
-## Final audit reproduction
+## Final report and audit reproduction
 
 From the repository root, using the ML environment:
 
@@ -110,6 +133,8 @@ From the repository root, using the ML environment:
 python -m eval.final_audit --out outputs/NEW-AUDIT
 python -m eval.audit_uncertainty --audit outputs/NEW-AUDIT
 python -m eval.verify_outputs outputs/corrected-mvp outputs/investigation
+python -m eval.verify_final_audit
+python -m eval.verify_training_length_check
 ```
 
 The new probes fit on training pairs only. Their pre-ask cutoff is selected using
@@ -117,11 +142,14 @@ the known ask annotation, so they are offline diagnostics, not operational early
 recall. Masking authority removes wording and meaning together; it localizes class
 information but cannot disentangle semantics from template artifacts. The label
 shuffles and pair bootstrap are descriptive controls, not real-world guarantees.
-`python -m reporting.final_report` regenerates the data-driven base for the final
-audit's results and figures; the prose sections of `FINAL_REPORT.md` (Related
-work, System design, Challenges and mitigation, Future directions) are
-hand-authored on top of that evidence, not generated by this script, and the
-submitted PDF is rendered from the full Markdown via pandoc.
+A fresh training-length sweep (`python -m eval.training_length_check --out
+outputs/NEW-CHECK`) takes about 7 minutes on CPU and never overwrites an
+existing folder. `python -m reporting.final_report` regenerates the
+data-driven base for the final audit's and training-length check's results
+and figures; the prose sections of `FINAL_REPORT.md` (Related work, System
+design, Challenges and mitigation, Future directions) are hand-authored on
+top of that evidence, not generated by this script, and the submitted PDF is
+rendered from the full Markdown via pandoc.
 
 ## Corrections to the original MVP
 

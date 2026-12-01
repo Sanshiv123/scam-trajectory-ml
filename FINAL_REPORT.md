@@ -7,8 +7,8 @@ This report covers the project from the original MVP through this final
 submission: the MVP, feedback on it, the rebuilt checkpoint, feedback on that,
 and the new analysis this submission adds in response. Every number below
 comes from saved artifacts in the repository (`outputs/investigation/`,
-`outputs/corrected-mvp/`, `outputs/final-audit/`), not a re-typed or historical
-figure.
+`outputs/corrected-mvp/`, `outputs/final-audit/`,
+`outputs/training-length-verified/`), not a re-typed or historical figure.
 
 ---
 
@@ -28,12 +28,20 @@ legitimate text.
 
 The revised trajectory GRU reaches standard-test AUC 0.557 and 0% early recall
 at a target 5% operating point; observed test FPR is 8.9%. This does not
-demonstrate useful early warning. A follow-up audit (Section 7) finds
+demonstrate useful early warning. A follow-up audit (Section 8) finds
 exploitable pre-ask text differences, concentrated in one template-specific
 contrast (authority vs. verification turns). It localizes where the
 benchmark's remaining signal lives; it does not establish that this signal is
 genuine manipulation content rather than wording, or that it would generalize
 beyond this benchmark's templates.
+
+A separate training-length check (Section 7) found the reported GRU
+undertrained: at 30 full-batch updates it reaches only 0.536 AUC on its own
+training data. With 300 updates, standard-test AUC rises to 0.762, but early
+recall stays at 1.7% and unseen-pattern AUC falls to 0.394. Longer training
+improves whole-conversation ranking without rescuing early warning or
+generalization, so the project's headline conclusion holds under a properly
+fit model too.
 
 ## 2. Related work
 
@@ -72,7 +80,8 @@ against a causal masking control, before trusting the result.
 | Investigation & iteration checkpoint (rebuilt) | Nov 11 | Full rebuild addressing all three points: conservative tie-aware calibration with reported actual FPR, a soft pre-ask-label experiment, explicit "style not LLM" labeling throughout. Added real-data mixing, a delayed-ask stress test, 9 feature/causal ablations, shortcut probes, and text-model references (TF-IDF, frozen DistilBERT), all averaged over 3 training seeds. |
 | Instructor feedback on checkpoint | Nov 16 | Confirmed the delayed-ask "improvement" is a calibration failure (false alarms rise even more than recall does), confirmed early recall is still 0% after the label experiment, and asked for a specific audit: compare missed scams against their legitimate twins before the request and check whether any difference goes beyond template wording. |
 | First audit pass | Nov 17 | A lexical-only diff (`eval/preask_divergence_audit.py`) found text differences before the ask in all 60 missed scams. It overstated this as a "content difference" -- unequal strings alone do not establish manipulative intent. |
-| Final audit, corrected | Nov 28 | A paired-prefix probe with authority/urgency masking, a label-shuffle negative control, and multi-seed GRU results (Section 7) localizes the signal and withdraws the earlier overclaim. This final report draws the project's bounded conclusions. |
+| Final audit, corrected | Nov 28 | A paired-prefix probe with authority/urgency masking, a label-shuffle negative control, and multi-seed GRU results (Section 8) localizes the signal and withdraws the earlier overclaim. |
+| Training-length check | Nov 30 | Sisvanthkumar found the GRU trains full-batch, so 30 epochs are 30 optimizer updates -- the reported model underfits its own training data (train AUC 0.536). Refitting at 100/300/1000 updates (Section 7) raises standard-test AUC to ~0.76-0.78, but early recall and generalization do not improve, and real-Enron false positives rise. This final report draws the project's bounded conclusions. |
 
 ## 4. System design
 
@@ -118,12 +127,18 @@ its negative control. All of them ran to completion.
 - **Shortcut probes**: can conversation length alone, or surface writing style
   alone, or raw text (TF-IDF / frozen DistilBERT embeddings) separate scam from
   legitimate without reading escalation at all?
-- **A paired-prefix masking audit (this report's new addition)**: cut every
-  missed-scam/twin pair strictly before the ask, fit probes on the original
-  text and on versions with the authority turn removed, the urgency turn
-  removed, and only the opening kept, to localize which phase actually carries
-  separable information -- plus a 100-run label-shuffle negative control
-  (Section 7).
+- **A paired-prefix masking audit**: cut every missed-scam/twin pair strictly
+  before the ask, fit probes on the original text and on versions with the
+  authority turn removed, the urgency turn removed, and only the opening
+  kept, to localize which phase actually carries separable information --
+  plus a 100-run label-shuffle negative control (Section 8).
+- **A training-length check (this report's new addition)**: the GRU trains
+  full-batch, so the 30 configured epochs are only 30 optimizer updates --
+  is that enough? Refit the GRU and all nine ablations from the same saved features at
+  30/100/300/1000 updates, with the 30-update refit checked against the
+  originally saved predictions first, to see whether undertraining --
+  rather than a real limit on emotion trajectories -- explains the weak
+  result (Section 7).
 
 ## 6. What we found
 
@@ -187,7 +202,74 @@ alone — length, raw text, writing style — with no reading of escalation
 involved. Any result on it, positive or negative, depends on checking this
 first.
 
-## 7. New analysis: auditing the missed scams (answering the Nov 16 feedback)
+## 7. Training length, early warning and supervision
+
+The GRU trains full-batch, so the 30 configured epochs are 30 optimizer
+updates. Sisvanthkumar found that this is likely too few: at 30 updates the
+model reaches only 0.536 AUC on its own training data, meaning it hasn't
+actually fit what it was trained on. We refit the synthetic-condition GRU
+from the same saved frozen features at 30, 100, 300 and 1000 updates,
+holding data, labels, architecture, learning rate, seeds and
+validation-only calibration fixed. The 30-update refits reproduce the
+originally saved predictions exactly; every new fit keeps its weights,
+per-turn predictions and metrics, and a separate script reloads the saved
+weights and replays them against the saved predictions and report before
+any new number is trusted.
+
+| Updates | Train AUC | Standard AUC | Pre-ask AUC | Early recall | Test FPR | Unseen-pattern AUC | Enron FPR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 30 | 0.536 | 0.557 | 0.498 | 0.0% | 8.9% | 0.513 | 0.3% |
+| 100 | 0.859 | 0.707 | 0.478 | 0.6% | 4.4% | 0.413 | 5.3% |
+| 300 | 0.939 | 0.762 | 0.471 | 1.7% | 6.7% | 0.394 | 14.5% |
+| 1000 | 0.998 | 0.782 | 0.450 | 1.1% | 6.1% | 0.390 | 11.2% |
+
+Means over seeds 0, 1 and 2 at the 5% target. Train AUC is on the 240
+synthetic training conversations. Pre-ask AUC scores each scam against its
+twin using only turns before the ask; it uses the known ask position, so
+it's an offline diagnostic, not a deployable metric.
+
+At 30 updates the GRU hadn't fit its own training data, so its near-chance
+standard-test AUC wasn't strong evidence either way about emotion
+trajectories. Longer training fixes that -- standard-test AUC rises from
+0.557 to 0.78 -- but pre-ask AUC stays at or below 0.5, early recall stays
+near zero, unseen-pattern AUC falls below chance, and real-Enron false
+positives rise. The extra fit improves whole-conversation ranking on
+familiar templates; it does not rescue early warning or generalization in
+any tested setting.
+
+We also refit the nine ablations from Section 5 at 300 updates:
+
+| Variant | Standard AUC | Early recall | Test FPR | Pre-ask AUC |
+|---|---:|---:|---:|---:|
+| Full GRU | 0.762 | 1.7% | 6.7% | 0.471 |
+| No delta | 0.692 | 2.8% | 6.7% | 0.486 |
+| No speaker | 0.757 | 0.0% | 2.8% | 0.443 |
+| Emotion only | 0.724 | 1.7% | 3.9% | 0.476 |
+| Delta + speaker | 0.698 | 2.8% | 7.8% | 0.460 |
+| Shuffled observed history | 0.722 | 3.3% | 7.8% | 0.485 |
+| Soft pre-ask training labels | 0.742 | 2.8% | 7.2% | 0.498 |
+
+No variant exceeds 3.3% early recall at 300 updates, and these are
+seed-mean comparisons without paired uncertainty, so they don't establish a
+causal benefit from any one feature choice.
+
+Three properties of the benchmark are plausible, not proven, contributors
+to the early-warning gap: every pre-ask turn is labeled legitimate for both
+scam and twin, which discourages early alerts without mathematically
+forcing zero recall; the authority turn differs between classes by
+generator design, while urgency turns are drawn from the same bank for
+both, so unequal urgency wording doesn't necessarily mean different intent;
+and every turn *after* the ask is word-for-word identical between a scam
+and its twin but labeled oppositely -- which plausibly explains why the
+isolated-message scorer ranks below chance (AUC 0.448), since it sees
+identical text with opposite labels.
+
+This finding changes the project's interpretation, not its headline
+conclusion: a weakly-fit 30-update baseline wasn't strong evidence that
+emotion trajectories can't give early warning, but a properly-trained one
+still doesn't.
+
+## 8. New analysis: auditing the missed scams (answering the Nov 16 feedback)
 
 The checkpoint feedback asked specifically: for scams the model missed,
 compare them against their legitimate twins *before* the request, and check
@@ -262,9 +344,9 @@ urgency. It does not establish that every missed case carries independently
 meaningful warning signs, or that a detector trained on this would
 generalize beyond the template wording. A blinded paraphrase/intent review,
 not yet done, is the remaining step to answer that part of the Nov 16
-feedback (Section 12).
+feedback (Section 13).
 
-## 8. What worked / what didn't
+## 9. What worked / what didn't
 
 **Worked:**
 
@@ -285,6 +367,10 @@ feedback (Section 12).
   content/manipulation difference, and correcting it with a masking control
   and a withdrawn-claim note in `PROJECT_STATUS.md`, instead of leaving the
   stronger-sounding version in the final report.
+- Sisvanthkumar catching that the GRU trains full-batch, so the reported
+  30-epoch model is only 30 optimizer updates and underfits its own training
+  data -- and Rahul independently replaying the saved weights and
+  predictions to verify that finding before it changed the report.
 
 **Didn't work:**
 
@@ -299,9 +385,15 @@ feedback (Section 12).
   would not have proven much either.
 - The masking audit localizes where pre-ask signal lives (authority turns)
   but cannot show that signal is semantically meaningful rather than a
-  template wording artifact -- that requires the human review in Section 12.
+  template wording artifact -- that requires the human review in Section 13.
+- Training the GRU longer (up to 1000 updates) does not rescue early
+  warning or generalization: unseen-pattern AUC falls below chance and
+  real-Enron false positives rise, even as whole-conversation AUC on the
+  standard template climbs. Undertraining is ruled out as the explanation
+  for the negative result -- it isn't just a weak model that needed more
+  updates.
 
-## 9. Challenges and mitigation
+## 10. Challenges and mitigation
 
 - Calibration could silently exceed its target FPR on tied or small
   validation sets. We tested for this directly and report observed, not
@@ -327,8 +419,13 @@ feedback (Section 12).
   separates "the strings differ" from "we know why they differ," plus a
   negative control (label shuffles) and an explicit, saved flag
   (`human_annotation_completed: false`) marking what's still unverified.
+- The GRU's full-batch training could be silently undertraining the model,
+  making a negative result look like a model limitation when it's really a
+  training-length artifact. We tested this directly by refitting at 30,
+  100, 300 and 1000 updates with weights and predictions saved at every
+  step, rather than assuming 30 epochs was enough.
 
-## 10. What we learned
+## 11. What we learned
 
 - A 0% early-recall result is not proof there is no signal before the ask.
   The masking audit localizes real pre-ask text differences to the authority
@@ -347,8 +444,13 @@ feedback (Section 12).
   worth more here than an unexplained higher number. Every claim in this
   repo traces to a saved artifact (`PROJECT_STATUS.md`, `FINDINGS.md`, the
   run manifests, `outputs/final-audit/manifest.json`).
+- A negative result can look like a weak model when it's actually an
+  undertrained one, so "it didn't work" needs its own check before it's
+  trusted. Here that check (more training) still didn't rescue early
+  warning or generalization, which is a stronger and more specific finding
+  than the original 30-update result alone would have supported.
 
-## 11. Limitations
+## 12. Limitations
 
 This remains a controlled template benchmark: four fixed BEC/vishing patterns,
 four text-substitution "styles" standing in for different LLMs (not actual
@@ -362,16 +464,20 @@ provided source files; their original collection and threading were not
 independently re-verified. Paired-bootstrap and multi-seed uncertainty
 intervals do not capture calibration or training-distribution uncertainty
 beyond what was explicitly measured, and the masking audit's label-shuffle
-control is a descriptive check, not a formal significance test.
+control is a descriptive check, not a formal significance test. The training-length
+check is an exploratory sweep over four update counts and three seeds, not
+a validation-selected stopping point, and the saved fits have not been
+independently reproduced on different hardware or library versions beyond
+the byte-exact replay already recorded in `outputs/training-length-verified/`.
 
-## 12. Future directions
+## 13. Future directions
 
 - Run a blinded paraphrase/intent review: have reviewers who cannot see the
   generator label judge whether each paired pre-ask text differs in
   process/authorization, only in style, both, or neither -- including
   same-intent paraphrases and legitimate confidentiality/urgent-work
   exceptions. This is the direct next step the masking audit's own
-  limitation points to (Section 7).
+  limitation points to (Section 8).
 - Once that review exists, test a frozen detector on new scenario/wording
   families, calibrating any length-matched threshold on validation examples
   only, and retain fresh delayed-ask tests rather than reusing the current
@@ -383,22 +489,30 @@ control is a descriptive check, not a formal significance test.
   robustness gain from a timing artifact.
 - Build an independent real-scam test set. The current real-data check only
   validates the false-positive side (legitimate text), not true scams.
+- Use validation-based early stopping instead of a fixed epoch/update count
+  for any future model on this task. The training-length check used a fixed
+  grid (30/100/300/1000 updates) to characterize the existing model; a
+  validation-selected stopping point would be the right way to pick a
+  single final model rather than compare across the grid.
 
-## 13. Reproducing this report
+## 14. Reproducing this report
 
 ```bash
 pip install -e .
 python -m unittest discover -s tests -v
 scam-trajectory --config configs/investigation.json --run-name <name>
 python -m eval.verify_outputs outputs/corrected-mvp outputs/investigation
-python -m eval.final_audit --out outputs/NEW-AUDIT   # Section 7 diagnostics
+python -m eval.final_audit --out outputs/NEW-AUDIT   # Section 8 diagnostics
 python -m eval.audit_uncertainty --audit outputs/NEW-AUDIT
+python -m eval.training_length_check --out outputs/NEW-CHECK   # Section 7 diagnostics
+python -m eval.verify_training_length_check
 ```
 
-`outputs/final-audit/` holds the saved evidence this report's Section 7 reads
+`outputs/final-audit/` holds the saved evidence this report's Section 8 reads
 (paired text, every seed's score/threshold, probe predictions, label-shuffle
-controls, and `manifest.json` with input/source hashes); existing result
-directories are never overwritten by a new run. `python -m
+controls, and `manifest.json` with input/source hashes); `outputs/training-length-verified/`
+holds the saved weights, predictions and manifest Section 7 reads; existing
+result directories are never overwritten by a new run. `python -m
 reporting.final_report` regenerates that evidence's data-driven tables; the
 prose sections here (Related work, System design, Challenges and mitigation,
 Future directions) are hand-authored on top of it and the submitted PDF is

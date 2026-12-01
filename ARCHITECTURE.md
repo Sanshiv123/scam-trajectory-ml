@@ -26,6 +26,8 @@ eval/
   final_audit.py          Paired-prefix diagnostics: authority/urgency masking, label-shuffle control
   audit_uncertainty.py    Bootstrap uncertainty over the final-audit's saved probe predictions
   verify_final_audit.py   Independently re-verify final-audit outputs against their manifest hashes
+  training_length_check.py        Refit the GRU/ablations at more optimizer updates, save weights+predictions
+  verify_training_length_check.py Reload saved weights, replay predictions, recompute metrics
 experiments/
   config.py               Typed, validated settings
   datasets.py             Assemble the configured train/calibration/test pools
@@ -43,6 +45,9 @@ tests/                    Scientific integrity and workflow regression checks
 outputs/                  Immutable completed results and named future runs
 outputs/final-audit/      Paired-prefix diagnostics, masking controls, label-shuffle control,
                           verified refits and provenance manifest (final submission)
+outputs/training-length-verified/  GRU/ablations refit at 30/100/300/1000 updates, with saved
+                          weights, predictions and independent replay verification
+outputs/training-length-check/     Sisvanth's original summary-only sweep, preserved as archival
 output/pdf/               Reviewed submission PDF and its provenance
 ```
 
