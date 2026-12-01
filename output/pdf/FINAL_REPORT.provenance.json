@@ -1,0 +1,15 @@
+{
+  "inputs": {
+    "reporting/final_report.py": "b1043cce15ac999dda9a8448a4b43fa10eec50da36548f075f3edba84bebd5e3",
+    "outputs/final-audit/manifest.json": "5cc1c8894b2e000bed87e182ad2dcf6fc2ed21980ec09929558845d0de853544",
+    "outputs/final-audit/prefix_probes.json": "99e00b13e0e1c053ce109e56b93251594354412ac1520f24d8827644a26e0829",
+    "outputs/final-audit/paired_uncertainty.json": "8267ad425503963ffe434c8e99a45f85fab6f7ce79348f57557fdc748a9508e6",
+    "outputs/final-audit/paired_examples.json": "1fefd48f9d602792cfa36d027426a32c749854fa1b9086d4abc68586df006bc3",
+    "outputs/final-audit/label_permutation_control.json": "48c67ec5a2520aed5e8d9ff0e9166b302a46dcb1ccc0e77b65412c53ede216c4",
+    "outputs/training-length-verified/summary.json": "820b85e84909502f971cfee162843e4d85d345f6586a269d210fd60063de9695",
+    "outputs/training-length-verified/manifest.json": "c7bf3e70b1590970a678516154a4cc770afb669638b130e2c91165a105fa61df",
+    "outputs/training-length-verified/verification.json": "c41adc9ac026a93b38e2dc009eb62c9b7e57417b121b3a01c37d365af3ecf4c3"
+  },
+  "pdf_sha256": "937dff60d0c33b2053e1486287d03dc42f3d1eaf450c34415f46954c8ef2984d",
+  "markdown_sha256": "8dfdcad69529b85ef7f87a94fcdb0fae6dbad9246676924979bd2f385d3c98ed"
+}

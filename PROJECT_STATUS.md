@@ -1,13 +1,13 @@
 # Current project assessment
 
-November 30 update: Sisvanth's training-length investigation is incorporated,
+December 1 update: Sisvanth's training-length investigation is incorporated,
 with a separate rerun retaining weights and predictions for every fit. The
-30-update GRU fits its training data poorly (train AUC 0.536); additional
+30-update GRU has low training-conversation AUC (0.536); additional
 updates improve whole-transcript ranking on standard templates, while early
 recall remains very low and unseen-pattern transfer does not improve. These
 exploratory results qualify the earlier weak-model interpretation; they do
 not isolate whether supervision, features or template design causes the
-early-warning failure. See Section 7 of the final report and
+early-warning failure. See Section 5 of the final report and
 `outputs/training-length-verified/` for per-seed evidence and weight replay.
 The previous summary-only `outputs/training-length-check/` remains archival.
 
@@ -83,7 +83,8 @@ scientific limitations.
 
 The investigation checkpoint can honestly describe failed hypotheses and the
 experiments that exposed them. For the final report, stronger dataset validation
-and a focused follow-up would add more value than adding model families.
+would add more value than adding model families. Longer-training fits and
+prefix diagnostics are now completed; independent human validation remains pending.
 
 Evidence: `outputs/investigation/FINDINGS.md`, `summary.csv`, `shortcut_probes.json`,
 `paired_bootstrap.json`, the per-model predictions and the reviewed PDF. These

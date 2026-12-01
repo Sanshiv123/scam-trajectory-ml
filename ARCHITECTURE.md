@@ -31,7 +31,7 @@ eval/
 experiments/
   config.py               Typed, validated settings
   datasets.py             Assemble the configured train/calibration/test pools
-  training.py             GRU fits and causal sequence-order controls
+  training.py             GRU fits and observed-history shuffle controls
   probes.py               Offline length/style/source diagnostics
   artifacts.py            Models, metrics, predictions and provenance
   runner.py               Coordinate the experiment suite
