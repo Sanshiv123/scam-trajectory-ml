@@ -2,36 +2,45 @@
 
 Team 6: Sanchusri Kavitha Babu, Rahul Ajith Kumar, Sisvanthkumar Sathivadivel.
 
-This repository holds the final project: the original October MVP (commit 67cddb6),
-the rebuilt investigation, and the final audit. Every reported result comes from the
-code and saved artifacts here.
+This branch rebuilds the investigation checkpoint from the original October MVP
+(commit 67cddb6 on main). Every new result comes from the code and artifacts in
+this branch. The previous investigation branch is not merged.
 
 Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current scientific assessment
 and [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. The model's weak results
 are preserved as evidence; restructuring the code does not improve those metrics.
 
-The final investigation, updated November 30, follows the instructor's Nov 16 feedback.
-Start with `FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf`. The final audit in
-`outputs/final-audit/` compares actual paired pre-ask text across all three GRU
-seeds, tests authority/urgency removal and identical openings, and runs 100
-training-label shuffles. It does not infer semantic meaning from string inequality.
-Independent human intent/realism validation remains uncompleted and is not claimed.
+This branch (`sanchu/final-submission`) is the final project submission. Start
+with `FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf` for the project's conclusions.
+
+The November 28 final audit follows the instructor's Nov 16 feedback. It compares
+actual paired pre-ask text across all three GRU seeds, tests authority/urgency
+removal and identical openings, and runs 100 training-label shuffles
+(`outputs/final-audit/`). It does not infer semantic meaning from string
+inequality. Independent human intent/realism validation remains uncompleted and
+is not claimed.
+
+The earlier `eval/preask_divergence_audit.py` / `outputs/investigation/preask_divergence_audit.json`
+is retained as a historical lexical-difference artifact. Its original field name
+overstated the finding as a "content difference"; the script and `FINAL_REPORT.md`
+now describe it as a text difference only, and the new final audit above is the
+current evidence for this question.
 
 The GRU trains full-batch, so each configured epoch is one optimizer update. The
-verified training-length check in `outputs/training-length-verified/` refits it from the saved
-features with 30 to 1000 updates. The reported 30-update GRU underfits; longer
-training improves standard-template whole-conversation AUC without demonstrating useful early warning. All 30 fits retain weights and per-turn predictions, independently replayed by `eval.verify_training_length_check`. These are exploratory comparisons on reused tests, not a validation-selected final model. See section 5 of
+verified training-length check in `outputs/training-length-verified/` refits it
+from the saved features with 30 to 1000 updates. The reported 30-update GRU
+underfits (train AUC 0.536); longer training improves standard-template
+whole-conversation AUC without demonstrating useful early warning. All 30 fits
+retain weights and per-turn predictions, independently replayed by
+`eval.verify_training_length_check`. These are exploratory comparisons on
+reused tests, not a validation-selected final model. See Section 7 of
 `FINAL_REPORT.md`.
-
-The earlier `outputs/investigation/preask_divergence_audit.json` is retained as a
-historical lexical-difference artifact. Its `content_difference` field name was
-overstated; use the corrected interpretation and new final-audit evidence instead.
 
 ## Setup and commands
 
-Use Python 3.12 or newer and an isolated environment. The commands below are for
-Windows PowerShell; on macOS or Linux use `.venv/bin/python` instead. The extra
-PyTorch index only selects the smaller CPU build and can be dropped.
+Use Python 3.12 or newer and an isolated environment. The commands below are
+for Windows PowerShell; on macOS or Linux use `.venv/bin/python` instead. The
+extra PyTorch index only selects the smaller CPU build and can be dropped.
 
 ```powershell
 python -m venv .venv
@@ -48,8 +57,9 @@ or generated LLM conversations are required. Model/text features are cached in
 versions use a completed run's `requirements-lock.txt` with the CPU index above.
 Model revisions, truncation settings and source hashes are saved in manifest.json.
 
-Default runs use seeds 0, 1 and 2 and 30 epochs. GRU training is full-batch, so
-30 epochs are 30 optimizer updates (see the training-length check). `--seeds`, `--epochs`, and
+Default runs use seeds 0, 1 and 2 and 30 epochs. GRU training is full-batch,
+so 30 epochs are 30 optimizer updates (see the training-length check).
+`--seeds`, `--epochs`, and
 `--threads` configure runs, and their values are saved. `--prepare-only` downloads
 models and caches features without training. `--skip-text` omits frozen DistilBERT
 references (it still runs TF-IDF). Completed run folders contain `COMPLETE` and
@@ -81,23 +91,22 @@ install with `pip install -e ".[report]"` if not using the bundled artifact runt
 - The root-level October PDF and `outputs/report.txt` / original plots are
   **archival results with the old evaluation**, retained for comparison only.
 - `FINAL_REPORT.md` / `output/pdf/FINAL_REPORT.pdf`: the final submission report —
-  full project arc, results, and the new pre-ask divergence audit.
+  full project arc, results, and the new pre-ask audit.
 - `eval/preask_divergence_audit.py` / `outputs/investigation/preask_divergence_audit.json`:
   original lexical comparison, not a semantic audit. The corrected script writes
   separately under `outputs/final-audit-lexical/` and preserves the old file.
 - `outputs/final-audit/`: current paired examples, offline probe predictions,
   label-shuffle controls, descriptive uncertainty, source snapshot, input hashes
   and independently verified deterministic refits.
-- `eval/training_length_check.py` / `outputs/training-length-verified/`: the GRU and
-  its ablations/controls refit from saved features with more optimizer updates.
-  The 30-update refit is checked against the saved predictions first. Run it with
-  `python -m eval.training_length_check --out outputs/NEW-CHECK` (about 7 minutes
-  on CPU); it never overwrites an existing folder. Verify a new run with
-  `python -m eval.verify_training_length_check --check outputs/NEW-CHECK`.
-  Each fit saves `model.pt`, `predictions.npz`, `metrics.json`, `summary.json` and
-  `fit.json`. Run-level hashes, source snapshot, runtime lock and verification
-  tie the report to completed fits. Sisvanth's original summary-only
-  `outputs/training-length-check/` is preserved separately.
+- `eval/training_length_check.py` / `outputs/training-length-verified/`: the GRU
+  and its ablations/controls refit from saved features with more optimizer
+  updates. The 30-update refit is checked against the saved predictions first.
+  Run it with `python -m eval.training_length_check --out outputs/NEW-CHECK`
+  (about 7 minutes on CPU); it never overwrites an existing folder. Verify a
+  new run with `python -m eval.verify_training_length_check --check outputs/NEW-CHECK`.
+  Each fit saves `model.pt`, `predictions.npz`, `metrics.json`, `summary.json`
+  and `fit.json`. Sisvanth's original summary-only `outputs/training-length-check/`
+  is preserved separately.
 
 The completed results in `outputs/corrected-mvp/` and `outputs/investigation/`
 remain immutable through the code refactor. Their source snapshots describe the
@@ -133,18 +142,14 @@ the known ask annotation, so they are offline diagnostics, not operational early
 recall. Masking authority removes wording and meaning together; it localizes class
 information but cannot disentangle semantics from template artifacts. The label
 shuffles and pair bootstrap are descriptive controls, not real-world guarantees.
-
-Generate the final PDF and matching Markdown source (with optional reporting
-dependencies installed, or using the bundled artifact runtime):
-
-```powershell
-python -m reporting.final_report
-```
-
-`build_report.py` still builds the older checkpoint; it does not build the final
-report. The final generator reads saved evidence, writes PDF/Markdown together,
-and records a provenance file. The recorded demo remains a separate, outstanding
-submission deliverable.
+A fresh training-length sweep (`python -m eval.training_length_check --out
+outputs/NEW-CHECK`) takes about 7 minutes on CPU and never overwrites an
+existing folder. `python -m reporting.final_report` regenerates the
+data-driven base for the final audit's and training-length check's results
+and figures; the prose sections of `FINAL_REPORT.md` (Related work, System
+design, Challenges and mitigation, Future directions) are hand-authored on
+top of that evidence, not generated by this script, and the submitted PDF is
+rendered from the full Markdown via pandoc.
 
 ## Corrections to the original MVP
 
